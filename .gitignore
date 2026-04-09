@@ -1,0 +1,9 @@
+node_modules
+dist
+.output
+.taro
+.env
+.env.local
+.env.*.local
+*.log
+.turbo

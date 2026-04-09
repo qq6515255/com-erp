@@ -1,0 +1,55 @@
+export default defineAppConfig({
+  pages: [
+    'pages/index/index',
+    'pages/bill/list/index',
+    'pages/bill/detail/index',
+    'pages/inventory/query/index',
+    'pages/inventory/alert/index',
+    'pages/customer/list/index',
+    'pages/customer/detail/index',
+    'pages/finance/receivable/index',
+    'pages/finance/payment/index',
+    'pages/product/list/index',
+    'pages/product/detail/index',
+    'pages/notification/list/index',
+    'pages/mine/index/index',
+    'pages/mine/password/index',
+  ],
+  window: {
+    backgroundTextStyle: 'light',
+    navigationBarBackgroundColor: '#2563eb',
+    navigationBarTitleText: 'Dream-CRM',
+    navigationBarTextStyle: 'white',
+  },
+  tabBar: {
+    color: '#64748b',
+    selectedColor: '#2563eb',
+    backgroundColor: '#ffffff',
+    list: [
+      {
+        pagePath: 'pages/index/index',
+        text: '首页',
+        iconPath: 'assets/tab-home.png',
+        selectedIconPath: 'assets/tab-home-active.png',
+      },
+      {
+        pagePath: 'pages/bill/list/index',
+        text: '单据',
+        iconPath: 'assets/tab-bill.png',
+        selectedIconPath: 'assets/tab-bill-active.png',
+      },
+      {
+        pagePath: 'pages/inventory/query/index',
+        text: '库存',
+        iconPath: 'assets/tab-inventory.png',
+        selectedIconPath: 'assets/tab-inventory-active.png',
+      },
+      {
+        pagePath: 'pages/mine/index/index',
+        text: '我的',
+        iconPath: 'assets/tab-mine.png',
+        selectedIconPath: 'assets/tab-mine-active.png',
+      },
+    ],
+  },
+})

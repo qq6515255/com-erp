@@ -1,0 +1,33 @@
+{
+  "name": "@dream-crm/miniapp",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "taro dev --type weapp",
+    "build": "taro build --type weapp",
+    "lint": "eslint src/",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf dist"
+  },
+  "dependencies": {
+    "@dream-crm/shared": "workspace:*",
+    "@tarojs/components": "^4.0.0",
+    "@tarojs/helper": "^4.0.0",
+    "@tarojs/plugin-platform-weapp": "^4.0.0",
+    "@tarojs/react": "^4.0.0",
+    "@tarojs/runtime": "^4.0.0",
+    "@tarojs/shared": "^4.0.0",
+    "@tarojs/taro": "^4.0.0",
+    "vue": "^3.5.0",
+    "pinia": "^3.0.0",
+    "dayjs": "^1.11.13"
+  },
+  "devDependencies": {
+    "@dream-crm/eslint-config": "workspace:*",
+    "@tarojs/cli": "^4.0.0",
+    "@tarojs/webpack5-runner": "^4.0.0",
+    "@tarojs/plugin-html": "^4.0.0",
+    "typescript": "^5.7.0",
+    "vue-tsc": "^2.2.0"
+  }
+}

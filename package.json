@@ -1,0 +1,54 @@
+{
+  "name": "dream-crm",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Dream-CRM 云销存系统",
+  "scripts": {
+    "dev": "turbo dev",
+    "dev:server": "turbo dev --filter=@dream-crm/server",
+    "dev:web": "turbo dev --filter=@dream-crm/web",
+    "dev:miniapp": "turbo dev --filter=@dream-crm/miniapp",
+    "build": "turbo build",
+    "lint": "turbo lint",
+    "lint:fix": "turbo lint:fix",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test",
+    "test:watch": "turbo test:watch",
+    "test:cov": "turbo test:cov",
+    "test:unit": "turbo test:unit",
+    "test:integration": "turbo test:integration",
+    "test:e2e": "turbo test:e2e",
+    "db:generate": "turbo db:generate --filter=@dream-crm/database",
+    "db:migrate": "turbo db:migrate --filter=@dream-crm/database",
+    "db:seed": "turbo db:seed --filter=@dream-crm/database",
+    "db:studio": "turbo db:studio --filter=@dream-crm/database",
+    "clean": "turbo clean",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^8.57.0",
+    "eslint-config-prettier": "^10.0.0",
+    "eslint-plugin-prettier": "^5.5.5",
+    "eslint-plugin-vue": "^9.30.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^15.5.1",
+    "prettier": "^3.8.1",
+    "turbo": "^2.5.0",
+    "typescript": "^5.7.0"
+  },
+  "lint-staged": {
+    "*.{ts,tsx}": [
+      "eslint --fix",
+      "prettier --write"
+    ],
+    "*.{json,md,yml,yaml}": [
+      "prettier --write"
+    ]
+  },
+  "packageManager": "pnpm@10.8.0",
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
