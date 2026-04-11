@@ -8,8 +8,13 @@ export class ProductService {
     categoryId?: number
     page?: number
     pageSize?: number
+    status?: boolean
   }) {
-    const { keyword, categoryId, page = 1, pageSize = 20 } = params
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 20
+    const categoryId = params.categoryId ? Number(params.categoryId) : undefined
+    const status = params.status !== undefined ? String(params.status) === 'true' : undefined
+    const { keyword } = params
     const where: any = {}
     if (keyword) {
       where.OR = [
@@ -20,6 +25,7 @@ export class ProductService {
       ]
     }
     if (categoryId) where.categoryId = categoryId
+    if (status !== undefined) where.status = status
 
     const [list, total] = await Promise.all([
       prisma.product.findMany({

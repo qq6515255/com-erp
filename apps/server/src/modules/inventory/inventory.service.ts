@@ -10,7 +10,11 @@ export class InventoryService {
     pageSize?: number
     lowStock?: boolean
   }) {
-    const { warehouseId, keyword, page = 1, pageSize = 20, lowStock } = params
+    const warehouseId = params.warehouseId ? Number(params.warehouseId) : undefined
+    const lowStock = params.lowStock !== undefined ? String(params.lowStock) === 'true' : undefined
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 20
+    const { keyword } = params
     const where: any = {}
     if (warehouseId) where.warehouseId = warehouseId
     if (lowStock) {
@@ -52,7 +56,9 @@ export class InventoryService {
   }
 
   async getSummary(params: { keyword?: string; page?: number; pageSize?: number }) {
-    const { keyword, page = 1, pageSize = 50 } = params
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 50
+    const { keyword } = params
 
     // 按商品维度汇总库存（跨仓库）
     const products = await prisma.product.findMany({
@@ -133,7 +139,11 @@ export class InventoryService {
     page?: number
     pageSize?: number
   }) {
-    const { productId, warehouseId, ioType, startDate, endDate, page = 1, pageSize = 20 } = params
+    const productId = params.productId ? Number(params.productId) : undefined
+    const warehouseId = params.warehouseId ? Number(params.warehouseId) : undefined
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 20
+    const { ioType, startDate, endDate } = params
     const where: any = {}
     if (productId) where.productId = productId
     if (warehouseId) where.warehouseId = warehouseId
@@ -163,7 +173,9 @@ export class InventoryService {
   }
 
   async getAlerts(params: { status?: string; page?: number; pageSize?: number }) {
-    const { status = 'PENDING', page = 1, pageSize = 20 } = params
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 20
+    const { status = 'PENDING' } = params
     const where: any = {}
     if (status) where.status = status
 

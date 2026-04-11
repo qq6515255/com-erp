@@ -58,8 +58,18 @@
             <div class="space-y-2"><Label>名称 <span class="text-destructive">*</span></Label><Input v-model="form.name" required /></div>
           </div>
           <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2"><Label>简称</Label><Input v-model="form.shortName" /></div>
+            <div class="space-y-2"><Label>等级</Label>
+              <Select v-model="form.level"><SelectTrigger><SelectValue placeholder="请选择等级" /></SelectTrigger><SelectContent><SelectItem value="A">A级</SelectItem><SelectItem value="B">B级</SelectItem><SelectItem value="C">C级</SelectItem><SelectItem value="D">D级</SelectItem></SelectContent></Select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
             <div class="space-y-2"><Label>联系人</Label><Input v-model="form.contactPerson" /></div>
             <div class="space-y-2"><Label>电话</Label><Input v-model="form.phone" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2"><Label>手机</Label><Input v-model="form.mobile" /></div>
+            <div class="space-y-2"><Label>账期(天)</Label><Input v-model.number="form.paymentDays" type="number" /></div>
           </div>
           <div class="space-y-2"><Label>地址</Label><Input v-model="form.address" /></div>
           <div class="space-y-2"><Label>备注</Label><Textarea v-model="form.notes" rows="2" /></div>
@@ -90,6 +100,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -102,10 +113,10 @@ const editingId = ref<number | null>(null)
 const deleteDialogOpen = ref(false)
 const deletingItem = ref<any>(null)
 const table = useTable({ fetchData: customerApi.list })
-const form = reactive({ code: '', name: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' })
+const form = reactive({ code: '', name: '', shortName: '', level: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' })
 
-function resetForm() { Object.assign(form, { code: '', name: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' }); editingId.value = null }
-function editItem(item: any) { editingId.value = item.id; Object.assign(form, { code: item.code, name: item.name, contactPerson: item.contactPerson || '', phone: item.phone || '', mobile: item.mobile || '', address: item.address || '', area: item.area || '', paymentDays: item.paymentDays, notes: item.notes || '' }); showForm.value = true }
+function resetForm() { Object.assign(form, { code: '', name: '', shortName: '', level: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' }); editingId.value = null }
+function editItem(item: any) { editingId.value = item.id; Object.assign(form, { code: item.code, name: item.name, shortName: item.shortName || '', level: item.level || '', contactPerson: item.contactPerson || '', phone: item.phone || '', mobile: item.mobile || '', address: item.address || '', area: item.area || '', paymentDays: item.paymentDays, notes: item.notes || '' }); showForm.value = true }
 function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
 
 async function handleSave() {

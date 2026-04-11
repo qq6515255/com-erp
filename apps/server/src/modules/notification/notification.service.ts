@@ -3,7 +3,9 @@ import { prisma } from '@dream-crm/database'
 @Injectable()
 export class NotificationService {
   async findByUser(userId: number, params: { isRead?: boolean; page?: number; pageSize?: number }) {
-    const { isRead, page = 1, pageSize = 20 } = params
+    const isRead = params.isRead !== undefined ? String(params.isRead) === 'true' : undefined
+    const page = Number(params.page) || 1
+    const pageSize = Number(params.pageSize) || 20
     const where: any = { userId }
     if (isRead !== undefined) where.isRead = isRead
     const [list, total] = await Promise.all([

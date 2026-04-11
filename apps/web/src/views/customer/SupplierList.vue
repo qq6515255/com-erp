@@ -15,7 +15,8 @@
       <Table>
         <TableHeader>
           <TableRow>
-            <TableHead>编码</TableHead><TableHead>名称</TableHead><TableHead>联系人</TableHead>
+            <TableHead>编码</TableHead><TableHead>名称</TableHead><TableHead>简称</TableHead>
+            <TableHead>联系人</TableHead>
             <TableHead>电话</TableHead><TableHead>状态</TableHead><TableHead class="text-right">操作</TableHead>
           </TableRow>
         </TableHeader>
@@ -23,6 +24,7 @@
           <TableRow v-for="item in table.state.list" :key="item.id">
             <TableCell class="font-mono">{{ item.code }}</TableCell>
             <TableCell class="font-medium">{{ item.name }}</TableCell>
+            <TableCell>{{ item.shortName || '-' }}</TableCell>
             <TableCell>{{ item.contactPerson || '-' }}</TableCell>
             <TableCell>{{ item.phone || item.mobile || '-' }}</TableCell>
             <TableCell><Badge :variant="item.status ? 'default' : 'secondary'">{{ item.status ? '启用' : '停用' }}</Badge></TableCell>
@@ -32,7 +34,7 @@
             </TableCell>
           </TableRow>
           <TableRow v-if="!table.state.loading && table.state.list.length === 0">
-            <TableCell colspan="6" class="h-24 text-center text-muted-foreground">暂无数据</TableCell>
+            <TableCell colspan="7" class="h-24 text-center text-muted-foreground">暂无数据</TableCell>
           </TableRow>
         </TableBody>
       </Table>
@@ -55,10 +57,18 @@
             <div class="space-y-2"><Label>名称 <span class="text-destructive">*</span></Label><Input v-model="form.name" required /></div>
           </div>
           <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2"><Label>简称</Label><Input v-model="form.shortName" /></div>
             <div class="space-y-2"><Label>联系人</Label><Input v-model="form.contactPerson" /></div>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
             <div class="space-y-2"><Label>电话</Label><Input v-model="form.phone" /></div>
+            <div class="space-y-2"><Label>手机</Label><Input v-model="form.mobile" /></div>
           </div>
           <div class="space-y-2"><Label>地址</Label><Input v-model="form.address" /></div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2"><Label>开户银行</Label><Input v-model="form.bankName" /></div>
+            <div class="space-y-2"><Label>银行账号</Label><Input v-model="form.bankAccount" /></div>
+          </div>
           <div class="space-y-2"><Label>备注</Label><Textarea v-model="form.notes" rows="2" /></div>
           <DialogFooter>
             <Button type="button" variant="outline" @click="showForm = false">取消</Button>
@@ -99,10 +109,10 @@ const editingId = ref<number | null>(null)
 const deleteDialogOpen = ref(false)
 const deletingItem = ref<any>(null)
 const table = useTable({ fetchData: supplierApi.list })
-const form = reactive({ code: '', name: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' })
+const form = reactive({ code: '', name: '', shortName: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', bankName: '', bankAccount: '', notes: '' })
 
-function resetForm() { Object.assign(form, { code: '', name: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', paymentDays: 0, notes: '' }); editingId.value = null }
-function editItem(item: any) { editingId.value = item.id; Object.assign(form, { code: item.code, name: item.name, contactPerson: item.contactPerson || '', phone: item.phone || '', mobile: item.mobile || '', address: item.address || '', area: item.area || '', paymentDays: item.paymentDays, notes: item.notes || '' }); showForm.value = true }
+function resetForm() { Object.assign(form, { code: '', name: '', shortName: '', contactPerson: '', phone: '', mobile: '', address: '', area: '', bankName: '', bankAccount: '', notes: '' }); editingId.value = null }
+function editItem(item: any) { editingId.value = item.id; Object.assign(form, { code: item.code, name: item.name, shortName: item.shortName || '', contactPerson: item.contactPerson || '', phone: item.phone || '', mobile: item.mobile || '', address: item.address || '', area: item.area || '', bankName: item.bankName || '', bankAccount: item.bankAccount || '', notes: item.notes || '' }); showForm.value = true }
 function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
 
 async function handleSave() {

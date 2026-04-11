@@ -44,8 +44,42 @@
               <Input id="origin" v-model="form.origin" />
             </div>
             <div class="space-y-2">
+              <Label for="categoryId">分类</Label>
+              <select id="categoryId" v-model="form.categoryId"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option :value="undefined">请选择分类</option>
+                <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.name }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label for="defaultUnitId">默认单位</Label>
+              <select id="defaultUnitId" v-model="form.defaultUnitId"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option :value="undefined">请选择单位</option>
+                <option v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
+              </select>
+            </div>
+            <div class="space-y-2">
+              <Label for="purchaseUnitId">采购单位</Label>
+              <select id="purchaseUnitId" v-model="form.purchaseUnitId"
+                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <option :value="undefined">请选择单位</option>
+                <option v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
               <Label for="minStock">最低库存</Label>
               <Input id="minStock" v-model.number="form.minStock" type="number" step="0.01" />
+            </div>
+            <div class="space-y-2">
+              <Label for="maxStock">最高库存</Label>
+              <Input id="maxStock" v-model.number="form.maxStock" type="number" step="0.01" />
             </div>
           </div>
 
@@ -72,7 +106,7 @@
 <script setup lang="ts">
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { productApi } from '@/api'
+import { productApi, categoryApi } from '@/api'
 import { toast } from 'vue-sonner'
 
 import { Card, CardContent } from '@/components/ui/card'
@@ -86,16 +120,26 @@ const route = useRoute()
 const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
 const submitting = ref(false)
+const categoryOptions = ref<any[]>([])
+const unitOptions = ref<any[]>([
+  { id: 1, name: '个' }, { id: 2, name: '箱' }, { id: 3, name: '卷' },
+  { id: 4, name: '件' }, { id: 5, name: '吨' }, { id: 6, name: '米' },
+  { id: 7, name: '公斤' }, { id: 8, name: '令' }, { id: 9, name: '张' },
+])
 
 const form = reactive({
   code: '',
   name: '',
   shortName: '',
+  categoryId: undefined as number | undefined,
   spec: '',
   model: '',
   origin: '',
   barcode: '',
-  minStock: 0,
+  defaultUnitId: undefined as number | undefined,
+  purchaseUnitId: undefined as number | undefined,
+  minStock: undefined as number | undefined,
+  maxStock: undefined as number | undefined,
   notes: '',
 })
 
@@ -106,11 +150,15 @@ async function loadProduct(id: number) {
       code: data.code,
       name: data.name,
       shortName: data.shortName || '',
+      categoryId: data.categoryId || undefined,
       spec: data.spec || '',
       model: data.model || '',
       origin: data.origin || '',
       barcode: data.barcode || '',
-      minStock: data.minStock || 0,
+      defaultUnitId: data.defaultUnitId || undefined,
+      purchaseUnitId: data.purchaseUnitId || undefined,
+      minStock: data.minStock || undefined,
+      maxStock: data.maxStock || undefined,
       notes: data.notes || '',
     })
   } catch (e) {
@@ -136,7 +184,11 @@ async function handleSubmit() {
   }
 }
 
-onMounted(() => {
+onMounted(async () => {
+  try {
+    const cats = await categoryApi.list({ pageSize: 9999 })
+    categoryOptions.value = (cats as any).list || []
+  } catch {}
   if (isEdit.value) {
     loadProduct(Number(route.params.id))
   }

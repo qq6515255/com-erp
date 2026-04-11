@@ -67,6 +67,7 @@ async function main() {
     { code: 'supplier:create', name: '创建供应商', module: 'supplier' },
     { code: 'warehouse:view', name: '查看仓库', module: 'warehouse' },
     { code: 'inventory:view', name: '查看库存', module: 'inventory' },
+    { code: 'inventory:adjust', name: '库存调整', module: 'inventory' },
     { code: 'delivery:view', name: '查看送货单', module: 'bill' },
     { code: 'delivery:create', name: '创建送货单', module: 'bill' },
     { code: 'delivery:edit', name: '编辑送货单', module: 'bill' },

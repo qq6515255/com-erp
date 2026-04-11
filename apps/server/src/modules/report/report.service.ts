@@ -10,7 +10,8 @@ export class ReportService {
     groupBy?: string
     customerId?: number
   }) {
-    const { startDate, endDate, groupBy = 'product', customerId } = params
+    const customerId = params.customerId ? Number(params.customerId) : undefined
+    const { startDate, endDate, groupBy = 'product' } = params
     const dateFilter = {
       gte: new Date(startDate),
       lte: new Date(endDate),
@@ -93,7 +94,8 @@ export class ReportService {
 
   // 采购报表
   async purchaseReport(params: { startDate: string; endDate: string; supplierId?: number }) {
-    const { startDate, endDate, supplierId } = params
+    const supplierId = params.supplierId ? Number(params.supplierId) : undefined
+    const { startDate, endDate } = params
     const dateFilter = { gte: new Date(startDate), lte: new Date(endDate) }
 
     const items = await prisma.billItem.findMany({
@@ -137,7 +139,7 @@ export class ReportService {
 
   // 库存报表
   async inventoryReport(params: { warehouseId?: number; category?: string }) {
-    const { warehouseId } = params
+    const warehouseId = params.warehouseId ? Number(params.warehouseId) : undefined
 
     const inventory = await prisma.inventory.findMany({
       where: { warehouseId: warehouseId || undefined },
