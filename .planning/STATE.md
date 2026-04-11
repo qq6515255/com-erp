@@ -1,0 +1,73 @@
+# GSD State — Dream-CRM
+
+## Current Position
+
+- **Phase**: Phase 5-8 已完成，进入 Phase 9 前的准备阶段
+- **Status**: 前端功能开发基本完成，待浏览器端全流程验证
+- **Updated**: 2026-04-11
+
+## Key Decisions
+
+- Prisma 7 不支持 schema.prisma 中 `url = env()`，改用 prisma.config.ts
+- PrismaClient 用 @prisma/adapter-pg + pg 驱动初始化（非 datasourceUrl）
+- .env 必须为 UTF-8 无 BOM（UTF-16 LE 会导致解析失败）
+- Server tsconfig 独立配置（不继承 base，因 NestJS 需 CommonJS + Node resolution）
+- shared 包输出 CJS 格式（后端 require 需要），Vite 通过 optimizeDeps + commonjsOptions 处理 CJS→ESM 转换
+- 小程序端暂时搁置，优先 Web 端完善
+- UI 基于 shadcn-vue + TailwindCSS 4（oklch 色彩系统）
+- 打印使用 window.print() + CSS @media print 方案
+- 导出使用前端 xlsx (SheetJS) 方案
+
+## Completed Phases
+
+### Phase 5: Web UI/UX 重构 ✅ (2026-04-11)
+
+- shadcn-vue 初始化 + 20+ 组件安装
+- TailwindCSS 4 主题系统（oklch + @theme inline）
+- 32 个页面全部用 shadcn 组件重构
+- lucide-vue-next 图标替换所有 emoji
+- vue-sonner toast 替代 alert()
+- AlertDialog 替代 confirm()
+
+### Phase 6: DTO 验证补充 ✅ (2026-04-11)
+
+- 8 个新 DTO 文件创建
+- 9 个控制器绑定 DTO
+- ValidationPipe 全局启用
+- 0 处 `@Body() body: any` 残留
+
+### Phase 7: 打印模板 ✅ (2026-04-11)
+
+- usePrint composable + print.css
+- BillPrintView/BillPrintDialog 组件
+- 12 个单据列表页集成打印
+
+### Phase 8: 数据导出 ✅ (2026-04-11)
+
+- useExport composable（xlsx + CSV）
+- 21 个页面集成导出按钮
+- 9 套预定义导出列配置
+
+## Build Status
+
+- 后端 NestJS 编译：0 错误 ✅
+- 前端 Vite 构建：成功 ✅
+- Prisma Client 生成：成功 ✅
+- shared 包 CJS 编译：成功 ✅
+- TypeScript 类型检查：0 错误 ✅
+
+## Blockers/Concerns
+
+- 前端 main chunk 710KB 过大（需代码分割优化）
+- 前端登录流程还需要浏览器端实际验证
+- BillForm.vue 尚未用 shadcn 组件重构
+- vxe-table 可编辑表格未集成（单据明细行编辑依赖此功能）
+- Redis 缓存未启用（后端已预留但未集成）
+
+## Next Actions
+
+1. 浏览器端验证完整登录流程（admin/admin123）
+2. 逐页面验证前端到后端 API 调通
+3. BillForm 重构为 shadcn 组件
+4. vxe-table 可编辑明细表格集成
+5. Phase 9 数据迁移准备
