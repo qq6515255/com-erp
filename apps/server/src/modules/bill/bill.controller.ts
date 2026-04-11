@@ -4,6 +4,7 @@ import { BillService } from './bill.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { AuditLog } from '../../common/decorators/audit-log.decorator'
 import { CreateBillDto } from './dto/bill.dto'
+import { CancelBillDto } from './dto/cancel-bill.dto'
 
 @ApiTags('单据')
 @ApiBearerAuth()
@@ -54,7 +55,7 @@ export class BillController {
   @Put(':id/cancel')
   @AuditLog('bill', 'CANCEL')
   @ApiOperation({ summary: '作废单据' })
-  cancel(@Param('id') id: string, @Body() body: { reason?: string }) {
-    return this.service.cancel(Number(id), body.reason)
+  cancel(@Param('id') id: string, @Body() dto: CancelBillDto) {
+    return this.service.cancel(Number(id), dto.reason)
   }
 }

@@ -24,4 +24,10 @@ export class SystemConfigService {
   async getBillNoRules() {
     return prisma.billNoRule.findMany()
   }
+  async updateBillNoRule(
+    id: number,
+    data: { prefix?: string; dateFormat?: string; seqLength?: number; resetRule?: string }
+  ) {
+    return prisma.billNoRule.update({ where: { id }, data })
+  }
 }

@@ -2,6 +2,7 @@ import { Controller, Post, Get, Body, UseGuards, Req } from '@nestjs/common'
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger'
 import { AuthService } from './auth.service'
 import { JwtAuthGuard } from './jwt-auth.guard'
+import { LoginDto, RefreshTokenDto } from './dto/auth.dto'
 
 @ApiTags('认证')
 @Controller('auth')
@@ -10,14 +11,14 @@ export class AuthController {
 
   @Post('login')
   @ApiOperation({ summary: '用户登录' })
-  async login(@Body() body: { username: string; password: string }) {
-    return this.authService.login(body.username, body.password)
+  async login(@Body() dto: LoginDto) {
+    return this.authService.login(dto.username, dto.password)
   }
 
   @Post('refresh')
   @ApiOperation({ summary: '刷新 Token' })
-  async refresh(@Body() body: { refreshToken: string }) {
-    return this.authService.refreshToken(body.refreshToken)
+  async refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshToken(dto.refreshToken)
   }
 
   @Post('logout')

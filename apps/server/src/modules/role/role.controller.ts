@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { PermissionGuard } from '../../common/guards/permission.guard'
 import { RequirePermission } from '../../common/decorators/permission.decorator'
 import { AuditLog } from '../../common/decorators/audit-log.decorator'
+import { CreateRoleDto, UpdateRoleDto } from './dto/role.dto'
 
 @ApiTags('角色')
 @ApiBearerAuth()
@@ -38,16 +39,16 @@ export class RoleController {
   @RequirePermission('system:role-manage')
   @AuditLog('role', 'CREATE')
   @ApiOperation({ summary: '创建角色' })
-  create(@Body() body: any) {
-    return this.service.create(body)
+  create(@Body() dto: CreateRoleDto) {
+    return this.service.create(dto)
   }
 
   @Put(':id')
   @RequirePermission('system:role-manage')
   @AuditLog('role', 'UPDATE')
   @ApiOperation({ summary: '更新角色' })
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(Number(id), body)
+  update(@Param('id') id: string, @Body() dto: UpdateRoleDto) {
+    return this.service.update(Number(id), dto)
   }
 
   @Delete(':id')

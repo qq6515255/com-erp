@@ -2,6 +2,7 @@ import { Controller, Get, Post, Put, Param, Body, UseGuards } from '@nestjs/comm
 import { ApiTags, ApiBearerAuth } from '@nestjs/swagger'
 import { WarehouseService } from './warehouse.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+import { CreateWarehouseDto, UpdateWarehouseDto } from './dto/warehouse.dto'
 @ApiTags('仓库')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -14,10 +15,10 @@ export class WarehouseController {
   @Get(':id') findById(@Param('id') id: string) {
     return this.service.findById(Number(id))
   }
-  @Post() create(@Body() body: any) {
-    return this.service.create(body)
+  @Post() create(@Body() dto: CreateWarehouseDto) {
+    return this.service.create(dto)
   }
-  @Put(':id') update(@Param('id') id: string, @Body() body: any) {
-    return this.service.update(Number(id), body)
+  @Put(':id') update(@Param('id') id: string, @Body() dto: UpdateWarehouseDto) {
+    return this.service.update(Number(id), dto)
   }
 }

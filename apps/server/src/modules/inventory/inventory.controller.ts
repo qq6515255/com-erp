@@ -4,6 +4,7 @@ import { InventoryService } from './inventory.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { PermissionGuard } from '../../common/guards/permission.guard'
 import { RequirePermission } from '../../common/decorators/permission.decorator'
+import { InventoryAdjustDto } from './dto/inventory.dto'
 
 @ApiTags('库存')
 @ApiBearerAuth()
@@ -45,8 +46,8 @@ export class InventoryController {
   @Post('adjust')
   @RequirePermission('inventory:adjust')
   @ApiOperation({ summary: '库存调整（盘点）' })
-  adjust(@Body() body: any, @Req() req: any) {
-    return this.service.adjust(body, req.user.id)
+  adjust(@Body() dto: InventoryAdjustDto, @Req() req: any) {
+    return this.service.adjust(dto, req.user.id)
   }
 
   @Post('check-alerts')

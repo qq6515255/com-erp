@@ -3,6 +3,8 @@ import { ApiTags, ApiBearerAuth, ApiOperation } from '@nestjs/swagger'
 import { PaymentService } from './payment.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { AuditLog } from '../../common/decorators/audit-log.decorator'
+import { CreatePaymentDto } from './dto/payment.dto'
+import { ConfirmPaymentDto } from './dto/confirm-payment.dto'
 
 @ApiTags('收付款')
 @ApiBearerAuth()
@@ -26,15 +28,15 @@ export class PaymentController {
   @Post()
   @AuditLog('payment', 'CREATE')
   @ApiOperation({ summary: '创建收付款' })
-  create(@Body() body: any) {
-    return this.service.create(body)
+  create(@Body() dto: CreatePaymentDto) {
+    return this.service.create(dto)
   }
 
   @Put(':id/confirm')
   @AuditLog('payment', 'CONFIRM')
   @ApiOperation({ summary: '确认收付款（更新关联单据已付金额）' })
-  confirm(@Param('id') id: string, @Body() body: any) {
-    return this.service.confirm(Number(id), body.userId)
+  confirm(@Param('id') id: string, @Body() dto: ConfirmPaymentDto) {
+    return this.service.confirm(Number(id), dto.userId)
   }
 
   @Put(':id/cancel')

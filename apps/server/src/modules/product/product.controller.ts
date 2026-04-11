@@ -3,6 +3,8 @@ import { ApiTags, ApiBearerAuth } from '@nestjs/swagger'
 import { ProductService } from './product.service'
 import { CategoryService } from './category.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
+import { CreateProductDto, UpdateProductDto } from './dto/product.dto'
+import { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto'
 
 @ApiTags('商品')
 @ApiBearerAuth()
@@ -22,13 +24,13 @@ export class ProductController {
   }
 
   @Post()
-  create(@Body() body: any) {
-    return this.productService.create(body)
+  create(@Body() dto: CreateProductDto) {
+    return this.productService.create(dto)
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.productService.update(Number(id), body)
+  update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
+    return this.productService.update(Number(id), dto)
   }
 
   @Delete(':id')
@@ -50,13 +52,13 @@ export class CategoryController {
   }
 
   @Post()
-  create(@Body() body: any) {
-    return this.categoryService.create(body)
+  create(@Body() dto: CreateCategoryDto) {
+    return this.categoryService.create(dto)
   }
 
   @Put(':id')
-  update(@Param('id') id: string, @Body() body: any) {
-    return this.categoryService.update(Number(id), body)
+  update(@Param('id') id: string, @Body() dto: UpdateCategoryDto) {
+    return this.categoryService.update(Number(id), dto)
   }
 
   @Delete(':id')
