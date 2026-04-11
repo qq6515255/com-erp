@@ -2,9 +2,11 @@
 
 ## Current Position
 
-- **Phase**: Phase 5-8 已完成，进入 Phase 9 前的准备阶段
-- **Status**: 前端功能开发基本完成，待浏览器端全流程验证
+- **Phase**: Phase 5-8 已完成，进入 Phase 8.5 浏览器端全流程验证
+- **Status**: 所有代码已写完，但从未在浏览器中端到端跑通过。项目尚未"活起来"
 - **Updated**: 2026-04-11
+- **日常开发工具**: WorkBuddy + Claude Code
+- **旧系统迁移**: ⏸️ 搁置，暂无切换 deadline
 
 ## Key Decisions
 
@@ -66,8 +68,11 @@
 
 ## Next Actions
 
-1. 浏览器端验证完整登录流程（admin/admin123）
-2. 逐页面验证前端到后端 API 调通
-3. BillForm 重构为 shadcn 组件
-4. vxe-table 可编辑明细表格集成
-5. Phase 9 数据迁移准备
+1. **Phase 8.5: 浏览器端全流程验证**（最优先，所有后续工作的前提）
+   - 启动 dev server → 登录 → 基础 CRUD → 单据创建/审核 → 退出
+   - 修复验证中发现的所有 bug
+2. **Phase 8.6: BillForm 重构 + vxe-table 集成**（核心业务断链）
+   - BillForm shadcn 组件重写
+   - vxe-table 可编辑明细行
+3. **Phase 8.7: 优化补强**（chunk 拆分 / 测试 / Redis / Swagger）
+4. ~~Phase 9 数据迁移~~ ⏸️ 搁置

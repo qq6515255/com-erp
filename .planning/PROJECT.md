@@ -40,8 +40,9 @@
 - ✅ DTO 验证补充（8 新 DTO + 9 控制器绑定 + ValidationPipe）
 - ✅ 打印模板（usePrint + BillPrintDialog + 12 单据页集成）
 - ✅ 数据导出（useExport + xlsx + 21 页面导出按钮）
-- ⬜ 前后端浏览器端全流程验证
-- ⬜ BillForm 重构（shadcn 组件 + vxe-table 可编辑明细）
-- ⬜ 微信小程序
+- ⬜ 浏览器端全流程验证（Phase 8.5，最优先）
+- ⬜ BillForm 重构（shadcn 组件 + vxe-table 可编辑明细，Phase 8.6）
+- ⬜ 前端优化 + 测试补充（Phase 8.7）
+- ⏸️ 老系统数据迁移（搁置）
+- ⬜ 微信小程序（搁置）
 - ⬜ AI 辅助功能
-- ⬜ 老系统数据迁移
