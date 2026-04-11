@@ -2,76 +2,70 @@
   <div class="max-w-3xl mx-auto space-y-6">
     <h2 class="text-lg font-semibold">{{ isEdit ? '编辑商品' : '新建商品' }}</h2>
 
-    <form @submit.prevent="handleSubmit" class="space-y-4 p-6 rounded-xl border border-[var(--color-border)] bg-[var(--color-card)]">
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">商品编码 <span class="text-[var(--color-destructive)]">*</span></label>
-          <input v-model="form.code" required :disabled="isEdit"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none disabled:opacity-50" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">商品名称 <span class="text-[var(--color-destructive)]">*</span></label>
-          <input v-model="form.name" required
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-      </div>
+    <Card>
+      <CardContent class="pt-6">
+        <form @submit.prevent="handleSubmit" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label for="code">商品编码 <span class="text-destructive">*</span></Label>
+              <Input id="code" v-model="form.code" required :disabled="isEdit" />
+            </div>
+            <div class="space-y-2">
+              <Label for="name">商品名称 <span class="text-destructive">*</span></Label>
+              <Input id="name" v-model="form.name" required />
+            </div>
+          </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">简称</label>
-          <input v-model="form.shortName"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">规格</label>
-          <input v-model="form.spec"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-      </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label for="shortName">简称</Label>
+              <Input id="shortName" v-model="form.shortName" />
+            </div>
+            <div class="space-y-2">
+              <Label for="spec">规格</Label>
+              <Input id="spec" v-model="form.spec" />
+            </div>
+          </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">型号</label>
-          <input v-model="form.model"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">条码</label>
-          <input v-model="form.barcode"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-      </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label for="model">型号</Label>
+              <Input id="model" v-model="form.model" />
+            </div>
+            <div class="space-y-2">
+              <Label for="barcode">条码</Label>
+              <Input id="barcode" v-model="form.barcode" />
+            </div>
+          </div>
 
-      <div class="grid grid-cols-2 gap-4">
-        <div>
-          <label class="block text-sm font-medium mb-1">产地</label>
-          <input v-model="form.origin"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-        <div>
-          <label class="block text-sm font-medium mb-1">最低库存</label>
-          <input v-model.number="form.minStock" type="number" step="0.01"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none" />
-        </div>
-      </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2">
+              <Label for="origin">产地</Label>
+              <Input id="origin" v-model="form.origin" />
+            </div>
+            <div class="space-y-2">
+              <Label for="minStock">最低库存</Label>
+              <Input id="minStock" v-model.number="form.minStock" type="number" step="0.01" />
+            </div>
+          </div>
 
-      <div>
-        <label class="block text-sm font-medium mb-1">备注</label>
-        <textarea v-model="form.notes" rows="3"
-          class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm focus:ring-2 focus:ring-[var(--color-primary)] outline-none resize-none" />
-      </div>
+          <div class="space-y-2">
+            <Label for="notes">备注</Label>
+            <Textarea id="notes" v-model="form.notes" rows="3" />
+          </div>
 
-      <div class="flex justify-end gap-3 pt-4 border-t border-[var(--color-border)]">
-        <router-link to="/products"
-          class="px-4 py-2 border border-[var(--color-border)] rounded-lg text-sm hover:bg-[var(--color-muted)]">
-          取消
-        </router-link>
-        <button type="submit" :disabled="submitting"
-          class="px-6 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm hover:bg-[var(--color-primary-hover)] disabled:opacity-50">
-          {{ submitting ? '提交中...' : '保存' }}
-        </button>
-      </div>
-    </form>
+          <div class="flex justify-end gap-3 pt-4 border-t">
+            <Button type="button" variant="outline" as-child>
+              <router-link to="/products">取消</router-link>
+            </Button>
+            <Button type="submit" :disabled="submitting">
+              <Loader2 v-if="submitting" class="mr-2 h-4 w-4 animate-spin" />
+              {{ submitting ? '提交中...' : '保存' }}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
   </div>
 </template>
 
@@ -79,6 +73,14 @@
 import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { productApi } from '@/api'
+import { toast } from 'vue-sonner'
+
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Button } from '@/components/ui/button'
+import { Textarea } from '@/components/ui/textarea'
+import { Loader2 } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -99,8 +101,7 @@ const form = reactive({
 
 async function loadProduct(id: number) {
   try {
-    const res = await productApi.detail(id)
-    const data = res.data || res
+    const data = await productApi.detail(id)
     Object.assign(form, {
       code: data.code,
       name: data.name,
@@ -113,7 +114,7 @@ async function loadProduct(id: number) {
       notes: data.notes || '',
     })
   } catch (e) {
-    console.error('加载商品失败:', e)
+    toast.error('加载商品失败')
   }
 }
 
@@ -122,12 +123,14 @@ async function handleSubmit() {
   try {
     if (isEdit.value) {
       await productApi.update(Number(route.params.id), form)
+      toast.success('更新成功')
     } else {
       await productApi.create(form)
+      toast.success('创建成功')
     }
     router.push('/products')
   } catch (e) {
-    console.error('保存失败:', e)
+    toast.error('保存失败')
   } finally {
     submitting.value = false
   }

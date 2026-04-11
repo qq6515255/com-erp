@@ -1,120 +1,150 @@
 <template>
-  <div class="flex h-screen bg-[var(--color-background)]">
-    <!-- 侧边栏 -->
-    <aside
-      :class="[
-        'bg-[var(--color-card)] border-r border-[var(--color-border)] flex flex-col transition-all duration-300',
-        appStore.sidebarCollapsed ? 'w-16' : 'w-56'
-      ]"
-    >
-      <!-- Logo -->
-      <div class="h-14 flex items-center justify-center border-b border-[var(--color-border)]">
-        <h1 v-if="!appStore.sidebarCollapsed" class="text-lg font-bold text-[var(--color-primary)]">
-          Dream-CRM
-        </h1>
-        <span v-else class="text-lg font-bold text-[var(--color-primary)]">D</span>
-      </div>
-
-      <!-- 导航菜单 -->
-      <nav class="flex-1 overflow-y-auto py-2">
-        <template v-for="group in filteredMenuGroups" :key="group.label">
-          <div v-if="!appStore.sidebarCollapsed" class="px-4 py-2 text-xs text-[var(--color-muted-foreground)] uppercase tracking-wider">
-            {{ group.label }}
-          </div>
-          <router-link
-            v-for="item in group.items"
-            :key="item.path"
-            :to="item.path"
-            class="flex items-center px-4 py-2 text-sm hover:bg-[var(--color-muted)] transition-colors"
-            active-class="bg-[var(--color-primary-light)] text-[var(--color-primary)]"
-          >
-            <span class="mr-3">{{ item.icon }}</span>
-            <span v-if="!appStore.sidebarCollapsed">{{ item.title }}</span>
-          </router-link>
-        </template>
-      </nav>
-    </aside>
-
-    <!-- 主内容区 -->
-    <div class="flex-1 flex flex-col overflow-hidden">
-      <!-- 顶栏 -->
-      <header class="h-14 flex items-center justify-between px-6 border-b border-[var(--color-border)] bg-[var(--color-card)]">
-        <div class="flex items-center gap-4">
-          <button @click="appStore.toggleSidebar" class="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
-            ☰
-          </button>
-          <h2 class="text-base font-medium">{{ currentTitle }}</h2>
-        </div>
-        <div class="flex items-center gap-4">
-          <!-- 主题切换 -->
-          <button @click="toggleTheme" class="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] text-lg" title="切换主题">
-            {{ appStore.theme === 'dark' ? '☀️' : '🌙' }}
-          </button>
-          <!-- 通知铃铛 -->
-          <div class="relative">
-            <button @click="showNotifications = !showNotifications"
-              class="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] text-lg relative" title="通知">
-              🔔
-              <span v-if="unreadCount > 0"
-                class="absolute -top-1 -right-1 w-4 h-4 bg-[var(--color-destructive)] text-white text-[10px] rounded-full flex items-center justify-center">
-                {{ unreadCount > 9 ? '9+' : unreadCount }}
-              </span>
-            </button>
-            <!-- 通知下拉面板 -->
-            <div v-if="showNotifications"
-              class="absolute right-0 top-10 w-80 bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl shadow-lg z-50">
-              <div class="flex items-center justify-between px-4 py-3 border-b border-[var(--color-border)]">
-                <span class="font-medium text-sm">通知</span>
-                <button @click="markAllRead" class="text-xs text-[var(--color-primary)] hover:underline">全部已读</button>
+  <SidebarProvider>
+    <Sidebar collapsible="icon" class="border-r">
+      <!-- Sidebar Header -->
+      <SidebarHeader>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton size="lg" :is-active="true">
+              <div class="flex aspect-square size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+                <Package class="size-4" />
               </div>
-              <div class="max-h-64 overflow-y-auto">
+              <div class="grid flex-1 text-left text-sm leading-tight">
+                <span class="truncate font-semibold">Dream-CRM</span>
+                <span class="truncate text-xs text-muted-foreground">云销存系统</span>
+              </div>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+
+      <!-- Sidebar Navigation -->
+      <SidebarContent>
+        <SidebarGroup v-for="group in filteredMenuGroups" :key="group.label">
+          <SidebarGroupLabel>{{ group.label }}</SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              <SidebarMenuItem v-for="item in group.items" :key="item.path">
+                <SidebarMenuButton as-child :is-active="isActive(item.path)" :tooltip="item.title">
+                  <router-link :to="item.path">
+                    <component :is="item.icon" />
+                    <span>{{ item.title }}</span>
+                  </router-link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+      </SidebarContent>
+
+      <!-- Sidebar Footer -->
+      <SidebarFooter>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <DropdownMenu>
+              <DropdownMenuTrigger as-child>
+                <SidebarMenuButton size="lg">
+                  <Avatar class="h-8 w-8 rounded-lg">
+                    <AvatarFallback class="rounded-lg bg-primary text-primary-foreground text-xs">
+                      {{ userInitial }}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div class="grid flex-1 text-left text-sm leading-tight">
+                    <span class="truncate font-semibold">{{ authStore.user?.realName || authStore.user?.username }}</span>
+                    <span class="truncate text-xs text-muted-foreground">{{ authStore.user?.username }}</span>
+                  </div>
+                  <ChevronsUpDown class="ml-auto size-4" />
+                </SidebarMenuButton>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent class="w-56" align="end" side="top">
+                <DropdownMenuLabel class="p-0 font-normal">
+                  <div class="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
+                    <Avatar class="h-8 w-8 rounded-lg">
+                      <AvatarFallback class="rounded-lg bg-primary text-primary-foreground text-xs">
+                        {{ userInitial }}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div class="grid flex-1 text-left text-sm leading-tight">
+                      <span class="truncate font-semibold">{{ authStore.user?.realName || authStore.user?.username }}</span>
+                      <span class="truncate text-xs text-muted-foreground">{{ authStore.user?.username }}</span>
+                    </div>
+                  </div>
+                </DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem @click="router.push('/system/users')">
+                  <Settings class="mr-2 h-4 w-4" />
+                  个人设置
+                </DropdownMenuItem>
+                <DropdownMenuItem @click="handleLogout" class="text-destructive focus:text-destructive">
+                  <LogOut class="mr-2 h-4 w-4" />
+                  退出登录
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail />
+    </Sidebar>
+
+    <SidebarInset>
+      <!-- Header -->
+      <header class="flex h-14 items-center gap-4 border-b bg-background px-6">
+        <SidebarTrigger />
+        <Separator orientation="vertical" class="h-6" />
+        <h2 class="text-base font-medium">{{ currentTitle }}</h2>
+        <div class="ml-auto flex items-center gap-2">
+          <!-- 主题切换 -->
+          <Tooltip>
+            <TooltipTrigger as-child>
+              <Button variant="ghost" size="icon" @click="toggleTheme">
+                <Sun v-if="appStore.theme === 'dark'" class="h-4 w-4" />
+                <Moon v-else class="h-4 w-4" />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>切换主题</TooltipContent>
+          </Tooltip>
+
+          <!-- 通知铃铛 -->
+          <Popover>
+            <PopoverTrigger as-child>
+              <Button variant="ghost" size="icon" class="relative">
+                <Bell class="h-4 w-4" />
+                <Badge v-if="unreadCount > 0" variant="destructive" class="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px]">
+                  {{ unreadCount > 9 ? '9+' : unreadCount }}
+                </Badge>
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent class="w-80 p-0" align="end">
+              <div class="flex items-center justify-between px-4 py-3 border-b">
+                <span class="font-medium text-sm">通知</span>
+                <Button variant="ghost" size="sm" @click="markAllRead" class="h-auto p-0 text-xs text-primary hover:underline">
+                  全部已读
+                </Button>
+              </div>
+              <ScrollArea class="max-h-64">
                 <div v-for="n in notifications" :key="n.id"
-                  :class="['px-4 py-3 border-b border-[var(--color-border)] hover:bg-[var(--color-muted)] cursor-pointer', !n.isRead && 'bg-[var(--color-primary-light)]']"
+                  :class="['px-4 py-3 border-b hover:bg-muted cursor-pointer transition-colors', !n.isRead && 'bg-primary/5']"
                   @click="handleNotificationClick(n)">
                   <div class="text-sm font-medium">{{ n.title }}</div>
-                  <div class="text-xs text-[var(--color-muted-foreground)] mt-1">{{ n.content }}</div>
-                  <div class="text-xs text-[var(--color-muted-foreground)] mt-1">{{ formatTime(n.createdAt) }}</div>
+                  <div class="text-xs text-muted-foreground mt-1">{{ n.content }}</div>
+                  <div class="text-xs text-muted-foreground mt-1">{{ formatTime(n.createdAt) }}</div>
                 </div>
-                <div v-if="notifications.length === 0" class="px-4 py-6 text-center text-sm text-[var(--color-muted-foreground)]">
+                <div v-if="notifications.length === 0" class="px-4 py-6 text-center text-sm text-muted-foreground">
                   暂无通知
                 </div>
-              </div>
-            </div>
-          </div>
-          <!-- 用户菜单 -->
-          <div class="relative">
-            <button @click="showUserMenu = !showUserMenu"
-              class="flex items-center gap-2 text-sm text-[var(--color-foreground)] hover:text-[var(--color-primary)]">
-              <div class="w-7 h-7 rounded-full bg-[var(--color-primary)] text-white flex items-center justify-center text-xs font-medium">
-                {{ (authStore.user?.realName || authStore.user?.username || '?')[0] }}
-              </div>
-              <span class="hidden md:inline">{{ authStore.user?.realName || authStore.user?.username }}</span>
-            </button>
-            <!-- 用户下拉菜单 -->
-            <div v-if="showUserMenu"
-              class="absolute right-0 top-10 w-48 bg-[var(--color-card)] border border-[var(--color-border)] rounded-xl shadow-lg z-50 py-1">
-              <div class="px-4 py-2 border-b border-[var(--color-border)]">
-                <div class="text-sm font-medium">{{ authStore.user?.realName || authStore.user?.username }}</div>
-                <div class="text-xs text-[var(--color-muted-foreground)]">{{ authStore.user?.username }}</div>
-              </div>
-              <button @click="showUserMenu = false; router.push('/system/users')"
-                class="w-full text-left px-4 py-2 text-sm hover:bg-[var(--color-muted)]">个人设置</button>
-              <button @click="handleLogout"
-                class="w-full text-left px-4 py-2 text-sm text-[var(--color-destructive)] hover:bg-[var(--color-muted)]">退出登录</button>
-            </div>
-          </div>
+              </ScrollArea>
+            </PopoverContent>
+          </Popover>
         </div>
       </header>
 
-      <!-- 页面内容 -->
+      <!-- Page Content -->
       <main class="flex-1 overflow-y-auto p-6">
         <router-view />
       </main>
-    </div>
-  </div>
-
-  <!-- 点击遮罩关闭下拉 -->
-  <div v-if="showNotifications || showUserMenu" class="fixed inset-0 z-40" @click="showNotifications = false; showUserMenu = false"></div>
+    </SidebarInset>
+  </SidebarProvider>
 </template>
 
 <script setup lang="ts">
@@ -123,6 +153,25 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
 import { notificationApi } from '@/api'
+import { toast } from 'vue-sonner'
+
+// shadcn-vue 组件
+import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { Separator } from '@/components/ui/separator'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+
+// lucide 图标
+import { Package, ChevronsUpDown, Settings, LogOut, Sun, Moon, Bell,
+  LayoutDashboard, Box, Tag, Users, Building2, Warehouse, ClipboardList, AlertTriangle,
+  Truck, FileUp, FileDown, FileText, RotateCcw, ArrowDownToLine, ArrowUpFromLine,
+  PlusCircle, MinusCircle, Wrench, Banknote, Receipt, TrendingUp, BarChart3, PieChart,
+  UserCog, ShieldCheck, ScrollText, Cog } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -131,110 +180,129 @@ const authStore = useAuthStore()
 
 const currentTitle = computed(() => (route.meta.title as string) || '')
 
+const userInitial = computed(() => (authStore.user?.realName || authStore.user?.username || '?')[0])
+
 // 通知相关
-const showNotifications = ref(false)
-const showUserMenu = ref(false)
 const notifications = ref<any[]>([])
 const unreadCount = ref(0)
 let notificationTimer: ReturnType<typeof setInterval> | null = null
 
-// 菜单定义（含权限标记）
+// 菜单定义（lucide 图标）
+const iconMap: Record<string, any> = {
+  LayoutDashboard, Box, Tag, Users, Building2, Warehouse, ClipboardList, AlertTriangle,
+  Truck, FileUp, FileDown, FileText, RotateCcw, ArrowDownToLine, ArrowUpFromLine,
+  PlusCircle, MinusCircle, Wrench, Banknote, Receipt, TrendingUp, BarChart3, PieChart,
+  UserCog, ShieldCheck, ScrollText, Cog,
+}
+
 const menuGroups = [
   {
     label: '概览',
     items: [
-      { path: '/', title: '经营看板', icon: '📊', permission: '' },
+      { path: '/', title: '经营看板', icon: 'LayoutDashboard', permission: '' },
     ],
   },
   {
     label: '商品',
     items: [
-      { path: '/products', title: '商品管理', icon: '📦', permission: 'product:view' },
-      { path: '/categories', title: '商品分类', icon: '🏷️', permission: 'product:view' },
+      { path: '/products', title: '商品管理', icon: 'Box', permission: 'product:view' },
+      { path: '/categories', title: '商品分类', icon: 'Tag', permission: 'product:view' },
     ],
   },
   {
     label: '往来',
     items: [
-      { path: '/customers', title: '客户管理', icon: '👥', permission: 'customer:view' },
-      { path: '/suppliers', title: '供应商管理', icon: '🏭', permission: 'supplier:view' },
+      { path: '/customers', title: '客户管理', icon: 'Users', permission: 'customer:view' },
+      { path: '/suppliers', title: '供应商管理', icon: 'Building2', permission: 'supplier:view' },
     ],
   },
   {
     label: '仓库',
     items: [
-      { path: '/warehouses', title: '仓库管理', icon: '🏠', permission: 'warehouse:view' },
-      { path: '/inventory', title: '库存查询', icon: '📋', permission: 'inventory:view' },
-      { path: '/inventory-alerts', title: '库存预警', icon: '⚠️', permission: 'inventory:view' },
+      { path: '/warehouses', title: '仓库管理', icon: 'Warehouse', permission: 'warehouse:view' },
+      { path: '/inventory', title: '库存查询', icon: 'ClipboardList', permission: 'inventory:view' },
+      { path: '/inventory-alerts', title: '库存预警', icon: 'AlertTriangle', permission: 'inventory:view' },
     ],
   },
   {
     label: '单据',
     items: [
-      { path: '/bills/delivery', title: '送货单', icon: '🚚', permission: 'delivery:view' },
-      { path: '/bills/sales-order', title: '销售订单', icon: '📤', permission: 'sales-order:view' },
-      { path: '/bills/sales-return', title: '销售退货', icon: '↩️', permission: 'sales-return:view' },
-      { path: '/bills/quotation', title: '报价单', icon: '📝', permission: 'quotation:view' },
-      { path: '/bills/purchase-order', title: '采购订单', icon: '📥', permission: 'purchase-order:view' },
-      { path: '/bills/purchase-in', title: '采购入仓', icon: '📥', permission: 'purchase-in:view' },
-      { path: '/bills/purchase-return', title: '采购退货', icon: '↩️', permission: 'purchase-return:view' },
-      { path: '/bills/stock-in', title: '入仓单', icon: '📥', permission: 'stock-in:view' },
-      { path: '/bills/stock-out', title: '出仓单', icon: '📤', permission: 'stock-out:view' },
-      { path: '/bills/stock-surplus', title: '报溢单', icon: '➕', permission: 'stock-surplus:view' },
-      { path: '/bills/stock-loss', title: '报损单', icon: '➖', permission: 'stock-loss:view' },
-      { path: '/bills/assembly', title: '组装单', icon: '🔧', permission: 'assembly:view' },
+      { path: '/bills/delivery', title: '送货单', icon: 'Truck', permission: 'delivery:view' },
+      { path: '/bills/sales-order', title: '销售订单', icon: 'FileUp', permission: 'sales-order:view' },
+      { path: '/bills/sales-return', title: '销售退货', icon: 'RotateCcw', permission: 'sales-return:view' },
+      { path: '/bills/quotation', title: '报价单', icon: 'FileText', permission: 'quotation:view' },
+      { path: '/bills/purchase-order', title: '采购订单', icon: 'FileDown', permission: 'purchase-order:view' },
+      { path: '/bills/purchase-in', title: '采购入仓', icon: 'ArrowDownToLine', permission: 'purchase-in:view' },
+      { path: '/bills/purchase-return', title: '采购退货', icon: 'RotateCcw', permission: 'purchase-return:view' },
+      { path: '/bills/stock-in', title: '入仓单', icon: 'ArrowDownToLine', permission: 'stock-in:view' },
+      { path: '/bills/stock-out', title: '出仓单', icon: 'ArrowUpFromLine', permission: 'stock-out:view' },
+      { path: '/bills/stock-surplus', title: '报溢单', icon: 'PlusCircle', permission: 'stock-surplus:view' },
+      { path: '/bills/stock-loss', title: '报损单', icon: 'MinusCircle', permission: 'stock-loss:view' },
+      { path: '/bills/assembly', title: '组装单', icon: 'Wrench', permission: 'assembly:view' },
     ],
   },
   {
     label: '财务',
     items: [
-      { path: '/payments', title: '收付款', icon: '💰', permission: 'payment:view' },
-      { path: '/reconciliation', title: '对账管理', icon: '🧾', permission: 'payment:view' },
+      { path: '/payments', title: '收付款', icon: 'Banknote', permission: 'payment:view' },
+      { path: '/reconciliation', title: '对账管理', icon: 'Receipt', permission: 'payment:view' },
     ],
   },
   {
     label: '报表',
     items: [
-      { path: '/reports/sales', title: '销售报表', icon: '📈', permission: 'report:sales' },
-      { path: '/reports/inventory', title: '库存报表', icon: '📊', permission: 'report:inventory' },
-      { path: '/reports/finance', title: '财务报表', icon: '💹', permission: 'report:finance' },
+      { path: '/reports/sales', title: '销售报表', icon: 'TrendingUp', permission: 'report:sales' },
+      { path: '/reports/inventory', title: '库存报表', icon: 'BarChart3', permission: 'report:inventory' },
+      { path: '/reports/finance', title: '财务报表', icon: 'PieChart', permission: 'report:finance' },
     ],
   },
   {
     label: '系统',
     items: [
-      { path: '/system/users', title: '用户管理', icon: '👤', permission: 'system:user-manage' },
-      { path: '/system/roles', title: '角色管理', icon: '🔑', permission: 'system:role-manage' },
-      { path: '/system/audit-log', title: '操作日志', icon: '📜', permission: 'system:audit-log' },
-      { path: '/system/config', title: '系统配置', icon: '⚙️', permission: 'system:config' },
+      { path: '/system/users', title: '用户管理', icon: 'UserCog', permission: 'system:user-manage' },
+      { path: '/system/roles', title: '角色管理', icon: 'ShieldCheck', permission: 'system:role-manage' },
+      { path: '/system/audit-log', title: '操作日志', icon: 'ScrollText', permission: 'system:audit-log' },
+      { path: '/system/config', title: '系统配置', icon: 'Cog', permission: 'system:config' },
     ],
   },
 ]
 
+// 为菜单项添加图标组件引用
+const menuGroupsWithIcons = computed(() =>
+  menuGroups.map(group => ({
+    ...group,
+    items: group.items.map(item => ({
+      ...item,
+      icon: iconMap[item.icon] || Box,
+    })),
+  }))
+)
+
 // 权限过滤菜单
 const filteredMenuGroups = computed(() => {
   const isAdmin = authStore.permissions.includes('system:user-manage')
-  return menuGroups
+  return menuGroupsWithIcons.value
     .map(group => ({
       ...group,
       items: group.items.filter(item => {
-        // 管理员看所有菜单
         if (isAdmin) return true
-        // 无权限要求的菜单都显示
         if (!item.permission) return true
-        // 检查权限
         return authStore.hasPermission(item.permission)
       }),
     }))
     .filter(group => group.items.length > 0)
 })
 
+function isActive(path: string) {
+  if (path === '/') return route.path === '/'
+  return route.path.startsWith(path)
+}
+
 // 通知相关方法
 async function loadNotifications() {
   try {
-    const res = await notificationApi.list({ pageSize: 10 })
-    const data = (res as any).data || res
-    notifications.value = data.list || data || []
+    const data = await notificationApi.list({ pageSize: 10 })
+    notifications.value = data?.list || (Array.isArray(data) ? data : [])
     unreadCount.value = notifications.value.filter((n: any) => !n.isRead).length
   } catch {
     // 忽略通知加载失败
@@ -246,8 +314,9 @@ async function markAllRead() {
     await notificationApi.markAllRead()
     notifications.value = notifications.value.map((n: any) => ({ ...n, isRead: true }))
     unreadCount.value = 0
+    toast.success('已标记全部已读')
   } catch {
-    // 忽略
+    toast.error('操作失败')
   }
 }
 
@@ -260,7 +329,6 @@ function handleNotificationClick(n: any) {
   if (n.link) {
     router.push(n.link)
   }
-  showNotifications.value = false
 }
 
 function formatTime(date: string): string {
@@ -280,17 +348,14 @@ function toggleTheme() {
 }
 
 function handleLogout() {
-  showUserMenu.value = false
   authStore.logout()
   router.push('/login')
+  toast.info('已退出登录')
 }
 
 onMounted(() => {
-  // 恢复用户信息
   authStore.fetchUserInfo()
-  // 加载通知
   loadNotifications()
-  // 定时刷新通知
   notificationTimer = setInterval(loadNotifications, 60000)
 })
 

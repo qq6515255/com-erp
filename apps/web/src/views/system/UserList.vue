@@ -2,182 +2,78 @@
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <h2 class="text-lg font-semibold">用户管理</h2>
-      <button @click="showForm = true; resetForm()" class="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm">+ 新建用户</button>
+      <Button @click="showForm = true; resetForm()"><Plus class="mr-2 h-4 w-4" />新建用户</Button>
     </div>
-
-    <div class="flex items-center gap-3">
-      <input v-model="keyword" placeholder="搜索用户名/姓名/电话"
-        class="px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm w-64 focus:ring-2 focus:ring-[var(--color-primary)] outline-none"
-        @keyup.enter="handleSearch" />
-      <button @click="handleSearch" class="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm">搜索</button>
+    <div class="rounded-lg border">
+      <Table>
+        <TableHeader><TableRow><TableHead>用户名</TableHead><TableHead>姓名</TableHead><TableHead>角色</TableHead><TableHead class="text-center">状态</TableHead><TableHead>操作</TableHead></TableRow></TableHeader>
+        <TableBody>
+          <TableRow v-for="item in table.state.list" :key="item.id">
+            <TableCell class="font-mono">{{ item.username }}</TableCell>
+            <TableCell>{{ item.realName || '-' }}</TableCell>
+            <TableCell><Badge variant="outline">{{ item.role?.name || '-' }}</Badge></TableCell>
+            <TableCell class="text-center"><Badge :variant="item.status ? 'default' : 'secondary'">{{ item.status ? '启用' : '停用' }}</Badge></TableCell>
+            <TableCell>
+              <div class="flex items-center gap-1">
+                <Button variant="ghost" size="sm" @click="editItem(item)">编辑</Button>
+                <Button variant="ghost" size="sm" @click="handleResetPassword(item)">重置密码</Button>
+                <Button variant="ghost" size="sm" class="text-destructive" @click="deletingItem = item; deleteDialogOpen = true">删除</Button>
+              </div>
+            </TableCell>
+          </TableRow>
+          <TableRow v-if="!table.state.loading && table.state.list.length === 0"><TableCell colspan="5" class="h-24 text-center text-muted-foreground">暂无数据</TableCell></TableRow>
+        </TableBody>
+      </Table>
     </div>
-
-    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-[var(--color-muted)]">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">用户名</th>
-            <th class="px-4 py-3 text-left font-medium">姓名</th>
-            <th class="px-4 py-3 text-left font-medium">电话</th>
-            <th class="px-4 py-3 text-left font-medium">角色</th>
-            <th class="px-4 py-3 text-center font-medium">状态</th>
-            <th class="px-4 py-3 text-left font-medium">最后登录</th>
-            <th class="px-4 py-3 text-left font-medium">操作</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in table.state.list" :key="item.id" class="border-t border-[var(--color-border)] hover:bg-[var(--color-muted)]">
-            <td class="px-4 py-3 font-mono">{{ item.username }}</td>
-            <td class="px-4 py-3">{{ item.realName || '-' }}</td>
-            <td class="px-4 py-3">{{ item.phone || '-' }}</td>
-            <td class="px-4 py-3">
-              <span v-for="ur in item.roles" :key="ur.role?.id" class="px-2 py-0.5 bg-[var(--color-muted)] rounded text-xs mr-1">
-                {{ ur.role?.name }}
-              </span>
-            </td>
-            <td class="px-4 py-3 text-center">
-              <span :class="item.status ? 'text-[var(--color-success)]' : 'text-[var(--color-destructive)]'">
-                {{ item.status ? '启用' : '停用' }}
-              </span>
-            </td>
-            <td class="px-4 py-3 text-[var(--color-muted-foreground)]">{{ formatDate(item.lastLoginAt) }}</td>
-            <td class="px-4 py-3 space-x-2">
-              <button @click="editItem(item)" class="text-[var(--color-primary)] hover:underline">编辑</button>
-              <button @click="handleResetPassword(item)" class="text-[var(--color-warning)] hover:underline">重置密码</button>
-              <button @click="handleDelete(item)" class="text-[var(--color-destructive)] hover:underline">删除</button>
-            </td>
-          </tr>
-          <tr v-if="table.state.list.length === 0">
-            <td colspan="7" class="px-4 py-8 text-center text-[var(--color-muted-foreground)]">暂无数据</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-[var(--color-muted-foreground)]">共 {{ table.state.total }} 条</span>
-      <div class="flex items-center gap-2">
-        <button v-for="p in Math.min(table.state.totalPages, 10)" :key="p" @click="table.handlePageChange(p)"
-          :class="['px-3 py-1 rounded', p === table.state.page ? 'bg-[var(--color-primary)] text-white' : 'border border-[var(--color-border)]']">
-          {{ p }}
-        </button>
-      </div>
-    </div>
-
-    <!-- 新建/编辑弹窗 -->
-    <div v-if="showForm" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50" @click.self="showForm = false">
-      <div class="bg-[var(--color-card)] rounded-xl p-6 w-[500px]">
-        <h3 class="text-lg font-semibold mb-4">{{ editingId ? '编辑用户' : '新建用户' }}</h3>
-        <form @submit.prevent="handleSave" class="space-y-3">
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm font-medium mb-1">用户名 *</label>
-              <input v-model="form.username" required :disabled="!!editingId"
-                class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none disabled:opacity-50" />
-            </div>
-            <div v-if="!editingId">
-              <label class="block text-sm font-medium mb-1">密码 *</label>
-              <input v-model="form.password" type="password" :required="!editingId"
-                class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none" />
-            </div>
+    <Dialog :open="showForm" @update:open="showForm = $event">
+      <DialogContent class="sm:max-w-[500px]">
+        <DialogHeader><DialogTitle>{{ editingId ? '编辑用户' : '新建用户' }}</DialogTitle></DialogHeader>
+        <form @submit.prevent="handleSave" class="space-y-4">
+          <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-2"><Label>用户名 <span class="text-destructive">*</span></Label><Input v-model="form.username" required :disabled="!!editingId" /></div>
+            <div class="space-y-2"><Label>姓名</Label><Input v-model="form.realName" /></div>
           </div>
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-sm font-medium mb-1">姓名</label>
-              <input v-model="form.realName"
-                class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none" />
-            </div>
-            <div>
-              <label class="block text-sm font-medium mb-1">电话</label>
-              <input v-model="form.phone"
-                class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none" />
-            </div>
-          </div>
-          <div>
-            <label class="block text-sm font-medium mb-1">角色</label>
-            <div class="flex flex-wrap gap-2">
-              <label v-for="role in roles" :key="role.id" class="flex items-center gap-1 text-sm">
-                <input type="checkbox" :value="role.id" v-model="form.roleIds" class="rounded" />
-                {{ role.name }}
-              </label>
-            </div>
-          </div>
-          <div class="flex justify-end gap-2 pt-2">
-            <button type="button" @click="showForm = false" class="px-4 py-2 border border-[var(--color-border)] rounded-lg text-sm">取消</button>
-            <button type="submit" class="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm">保存</button>
-          </div>
+          <div v-if="!editingId" class="space-y-2"><Label>密码 <span class="text-destructive">*</span></Label><Input v-model="form.password" type="password" required /></div>
+          <div class="space-y-2"><Label>角色</Label><Select v-model="form.roleId"><SelectTrigger><SelectValue placeholder="选择角色" /></SelectTrigger><SelectContent><SelectItem v-for="r in roles" :key="r.id" :value="r.id.toString()">{{ r.name }}</SelectItem></SelectContent></Select></div>
+          <DialogFooter><Button type="button" variant="outline" @click="showForm = false">取消</Button><Button type="submit">保存</Button></DialogFooter>
         </form>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
+    <AlertDialog :open="deleteDialogOpen" @update:open="deleteDialogOpen = $event">
+      <AlertDialogContent>
+        <AlertDialogHeader><AlertDialogTitle>确认删除</AlertDialogTitle><AlertDialogDescription>确定要删除用户「{{ deletingItem?.username }}」吗？</AlertDialogDescription></AlertDialogHeader>
+        <AlertDialogFooter><AlertDialogCancel>取消</AlertDialogCancel><AlertDialogAction @click="confirmDelete" class="bg-destructive text-destructive-foreground hover:bg-destructive/90">删除</AlertDialogAction></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
-
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue'
 import { useTable } from '@/composables'
 import { userApi, roleApi } from '@/api'
-import dayjs from 'dayjs'
+import { toast } from 'vue-sonner'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Badge } from '@/components/ui/badge'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
+import { Plus } from 'lucide-vue-next'
 
-const keyword = ref('')
 const showForm = ref(false)
 const editingId = ref<number | null>(null)
+const deleteDialogOpen = ref(false)
+const deletingItem = ref<any>(null)
 const roles = ref<any[]>([])
 const table = useTable({ fetchData: userApi.list })
+const form = reactive({ username: '', realName: '', password: '', roleId: '' })
 
-const form = reactive({
-  username: '', password: '', realName: '', phone: '', email: '', roleIds: [] as number[],
-})
-
-function resetForm() {
-  Object.assign(form, { username: '', password: '', realName: '', phone: '', email: '', roleIds: [] })
-  editingId.value = null
-}
-
-function editItem(item: any) {
-  editingId.value = item.id
-  Object.assign(form, {
-    username: item.username, password: '', realName: item.realName || '', phone: item.phone || '', email: item.email || '',
-    roleIds: (item.roles || []).map((r: any) => r.role?.id || r.roleId).filter(Boolean),
-  })
-  showForm.value = true
-}
-
-function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
-const formatDate = (d: string) => d ? dayjs(d).format('YYYY-MM-DD HH:mm') : '-'
-
-async function handleSave() {
-  try {
-    if (editingId.value) {
-      await userApi.update(editingId.value, { realName: form.realName, phone: form.phone, email: form.email, roleIds: form.roleIds })
-    } else {
-      await userApi.create(form)
-    }
-    showForm.value = false
-    resetForm()
-    table.load()
-  } catch (e) { console.error('保存失败:', e) }
-}
-
-async function handleResetPassword(item: any) {
-  const newPwd = prompt(`重置用户「${item.realName || item.username}」的密码：`, '123456')
-  if (!newPwd) return
-  try {
-    await userApi.resetPassword(item.id, newPwd)
-    alert('密码重置成功')
-  } catch (e) { console.error('重置密码失败:', e) }
-}
-
-async function handleDelete(item: any) {
-  if (!confirm(`确定要删除用户「${item.username}」吗？`)) return
-  try { await userApi.delete(item.id); table.load() } catch (e) { console.error(e) }
-}
-
-async function loadRoles() {
-  try {
-    const res = await roleApi.list({ pageSize: 100 })
-    roles.value = (res as any).data?.list || (res as any).list || []
-  } catch (e) { console.error(e) }
-}
-
-onMounted(() => { table.load(); loadRoles() })
+function resetForm() { Object.assign(form, { username: '', realName: '', password: '', roleId: '' }); editingId.value = null }
+function editItem(item: any) { editingId.value = item.id; Object.assign(form, { username: item.username, realName: item.realName || '', password: '', roleId: item.roleId?.toString() || '' }); showForm.value = true }
+async function handleSave() { try { const payload = { ...form }; if (editingId.value) { delete (payload as any).password; await userApi.update(editingId.value, payload) } else { await userApi.create(payload) }; showForm.value = false; resetForm(); table.load(); toast.success('保存成功') } catch { toast.error('保存失败') } }
+async function handleResetPassword(item: any) { try { await userApi.resetPassword(item.id); toast.success('密码已重置') } catch { toast.error('重置失败') } }
+async function confirmDelete() { if (!deletingItem.value) return; try { await userApi.delete(deletingItem.value.id); table.load(); toast.success('删除成功') } catch { toast.error('删除失败') } finally { deleteDialogOpen.value = false; deletingItem.value = null } }
+onMounted(async () => { table.load(); try { const data = await roleApi.list(); roles.value = data?.list || (Array.isArray(data) ? data : []) } catch {} })
 </script>

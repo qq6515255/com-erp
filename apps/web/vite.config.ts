@@ -20,4 +20,18 @@ export default defineConfig({
       },
     },
   },
+  optimizeDeps: {
+    include: [
+      '@dream-crm/shared',
+      '@dream-crm/shared/constants',
+      '@dream-crm/shared/types',
+      '@dream-crm/shared/utils',
+    ],
+  },
+  build: {
+    commonjsOptions: {
+      include: [/shared\/dist/, /node_modules/],
+      transformMixedEsModules: true,
+    },
+  },
 })

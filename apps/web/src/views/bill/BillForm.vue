@@ -351,7 +351,7 @@ async function loadBillData() {
   if (!billId.value) return
   try {
     const res = await billApi.detail(billId.value)
-    const bill = (res as any).data || res
+    const bill = res
     form.billDate = bill.billDate?.split('T')[0] || form.billDate
     form.customerId = bill.customerId
     form.supplierId = bill.supplierId
@@ -458,7 +458,7 @@ async function handleSaveAndSubmit() {
     }
 
     const res = await billApi.create(payload)
-    const bill = (res as any).data || res
+    const bill = res
     if (bill?.id) {
       await billApi.submit(bill.id)
     }

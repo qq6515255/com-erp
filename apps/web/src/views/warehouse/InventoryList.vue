@@ -2,118 +2,69 @@
   <div class="space-y-4">
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <input v-model="keyword" placeholder="搜索商品编码/名称"
-          class="px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm w-64 focus:ring-2 focus:ring-[var(--color-primary)] outline-none"
-          @keyup.enter="handleSearch" />
-        <button @click="handleSearch" class="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm">搜索</button>
+        <Input v-model="keyword" placeholder="搜索商品编码/名称" class="w-64" @keyup.enter="handleSearch" />
+        <Button @click="handleSearch" size="sm">搜索</Button>
       </div>
-      <div class="flex items-center gap-2">
-        <label class="text-sm text-[var(--color-muted-foreground)]">视图：</label>
-        <button @click="viewMode = 'detail'" :class="['px-3 py-1 rounded text-sm', viewMode === 'detail' ? 'bg-[var(--color-primary)] text-white' : 'border border-[var(--color-border)]']">明细</button>
-        <button @click="viewMode = 'summary'" :class="['px-3 py-1 rounded text-sm', viewMode === 'summary' ? 'bg-[var(--color-primary)] text-white' : 'border border-[var(--color-border)]']">汇总</button>
+      <Button variant="outline" size="sm" @click="handleExport"><Download class="mr-2 h-4 w-4" />导出</Button>
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <Card v-for="s in summary" :key="s.label">
+        <CardHeader class="pb-2"><CardTitle class="text-sm font-medium text-muted-foreground">{{ s.label }}</CardTitle></CardHeader>
+        <CardContent><div class="text-2xl font-bold">{{ s.value }}</div></CardContent>
+      </Card>
+    </div>
+    <div class="rounded-lg border">
+      <Table>
+        <TableHeader><TableRow><TableHead>商品</TableHead><TableHead>仓库</TableHead><TableHead class="text-right">库存数量</TableHead><TableHead class="text-right">库存金额</TableHead><TableHead class="text-right">预警线</TableHead></TableRow></TableHeader>
+        <TableBody>
+          <TableRow v-for="item in table.state.list" :key="item.id">
+            <TableCell class="font-medium">{{ item.product?.name || '-' }}</TableCell>
+            <TableCell>{{ item.warehouse?.name || '-' }}</TableCell>
+            <TableCell class="text-right font-mono">{{ item.quantity }}</TableCell>
+            <TableCell class="text-right font-mono">{{ formatCurrency(item.totalCost) }}</TableCell>
+            <TableCell class="text-right"><Badge v-if="item.isAlert" variant="destructive">低于预警</Badge><span v-else class="text-muted-foreground">{{ item.minStock || '-' }}</span></TableCell>
+          </TableRow>
+          <TableRow v-if="!table.state.loading && table.state.list.length === 0"><TableCell colspan="5" class="h-24 text-center text-muted-foreground">暂无数据</TableCell></TableRow>
+        </TableBody>
+      </Table>
+    </div>
+    <div class="flex items-center justify-between text-sm">
+      <span class="text-muted-foreground">共 {{ table.state.total }} 条</span>
+      <div class="flex items-center gap-1">
+        <Button v-for="p in Math.min(table.state.totalPages, 10)" :key="p" @click="table.handlePageChange(p)" :variant="p === table.state.page ? 'default' : 'outline'" size="sm" class="h-8 w-8 p-0">{{ p }}</Button>
       </div>
-    </div>
-
-    <!-- 汇总视图 -->
-    <div v-if="viewMode === 'summary'" class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-[var(--color-muted)]">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">编码</th>
-            <th class="px-4 py-3 text-left font-medium">名称</th>
-            <th class="px-4 py-3 text-left font-medium">规格</th>
-            <th class="px-4 py-3 text-left font-medium">单位</th>
-            <th class="px-4 py-3 text-right font-medium">总数量</th>
-            <th class="px-4 py-3 text-right font-medium">均价</th>
-            <th class="px-4 py-3 text-right font-medium">总成本</th>
-            <th class="px-4 py-3 text-center font-medium">预警</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in summaryData" :key="item.productId" class="border-t border-[var(--color-border)] hover:bg-[var(--color-muted)]">
-            <td class="px-4 py-3 font-mono">{{ item.code }}</td>
-            <td class="px-4 py-3">{{ item.name }}</td>
-            <td class="px-4 py-3 text-[var(--color-muted-foreground)]">{{ item.spec || '-' }}</td>
-            <td class="px-4 py-3">{{ item.unit || '-' }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ item.totalQty }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ formatAmount(item.avgCost) }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ formatCurrency(item.totalCost) }}</td>
-            <td class="px-4 py-3 text-center">
-              <span v-if="item.isLowStock" class="text-[var(--color-warning)]">⚠️ 低库存</span>
-              <span v-else class="text-[var(--color-success)]">正常</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-
-    <!-- 明细视图 -->
-    <div v-else class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden">
-      <table class="w-full text-sm">
-        <thead class="bg-[var(--color-muted)]">
-          <tr>
-            <th class="px-4 py-3 text-left font-medium">商品</th>
-            <th class="px-4 py-3 text-left font-medium">仓库</th>
-            <th class="px-4 py-3 text-left font-medium">单位</th>
-            <th class="px-4 py-3 text-right font-medium">数量</th>
-            <th class="px-4 py-3 text-right font-medium">可用量</th>
-            <th class="px-4 py-3 text-right font-medium">成本价</th>
-            <th class="px-4 py-3 text-right font-medium">总成本</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr v-for="item in table.state.list" :key="item.id" class="border-t border-[var(--color-border)] hover:bg-[var(--color-muted)]">
-            <td class="px-4 py-3">{{ item.product?.name }} <span class="text-xs text-[var(--color-muted-foreground)]">{{ item.product?.code }}</span></td>
-            <td class="px-4 py-3">{{ item.warehouse?.name }}</td>
-            <td class="px-4 py-3">{{ item.unit?.shortName || item.unit?.name }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ item.qty }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ item.availableQty }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ formatAmount(item.costPrice) }}</td>
-            <td class="px-4 py-3 text-right font-mono">{{ formatCurrency(item.totalCost) }}</td>
-          </tr>
-          <tr v-if="table.state.list.length === 0">
-            <td colspan="7" class="px-4 py-8 text-center text-[var(--color-muted-foreground)]">暂无数据</td>
-          </tr>
-        </tbody>
-      </table>
     </div>
   </div>
 </template>
-
 <script setup lang="ts">
-import { ref, onMounted, watch } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useTable } from '@/composables'
 import { inventoryApi } from '@/api'
-import { formatAmount, formatCurrency } from '@dream-crm/shared'
+import { formatCurrency } from '@dream-crm/shared'
+import { toast } from 'vue-sonner'
+import { Download } from 'lucide-vue-next'
+import { exportToFile, exportColumns } from '@/composables/useExport'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 
 const keyword = ref('')
-const viewMode = ref<'detail' | 'summary'>('summary')
-const summaryData = ref<any[]>([])
-
 const table = useTable({ fetchData: inventoryApi.list })
-
-function handleSearch() {
-  if (viewMode.value === 'summary') {
-    loadSummary()
-  } else {
-    table.handleSearch({ keyword: keyword.value })
-  }
+const summaryData = ref<any>({})
+const summary = computed(() => [
+  { label: '商品种类', value: summaryData.value.totalProducts || 0 },
+  { label: '库存总量', value: summaryData.value.totalQuantity || 0 },
+  { label: '库存总值', value: formatCurrency(summaryData.value.totalCost || 0) },
+])
+function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
+function handleExport() {
+  exportToFile({ filename: '库存列表', columns: exportColumns.inventory, data: table.state.list })
+  toast.success('导出成功')
 }
-
-async function loadSummary() {
-  try {
-    const res = await inventoryApi.summary({ keyword: keyword.value })
-    summaryData.value = (res.data || res).list || []
-  } catch (e) { console.error('加载汇总数据失败:', e) }
-}
-
-onMounted(() => {
-  loadSummary()
+onMounted(async () => {
   table.load()
-})
-
-watch(viewMode, () => {
-  if (viewMode.value === 'summary') loadSummary()
-  else table.load()
+  try { summaryData.value = await inventoryApi.summary() } catch {}
 })
 </script>

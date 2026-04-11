@@ -310,7 +310,7 @@ const router = createRouter({
 })
 
 // 路由守卫：认证 + 权限检查
-router.beforeEach((to, _from, next) => {
+router.beforeEach(async (to, _from, next) => {
   const authStore = useAuthStore()
 
   // 公开页面直接放行
@@ -330,11 +330,20 @@ router.beforeEach((to, _from, next) => {
     return
   }
 
+  // 已认证但缺少用户信息（页面刷新后），先恢复
+  if (!authStore.user) {
+    await authStore.fetchUserInfo()
+    // 恢复失败（token 过期等），已被拦截器跳转到登录页
+    if (!authStore.user) {
+      return
+    }
+  }
+
   // 权限检查
   const requiredPermission = to.meta.permission as string | undefined
   if (requiredPermission && !authStore.hasPermission(requiredPermission)) {
-    // 无权限时跳转到首页并提示
-    alert('您没有访问该页面的权限')
+    // 无权限时跳转到首页
+    console.warn(`[权限] 缺少权限: ${requiredPermission}`)
     next({ name: 'Dashboard' })
     return
   }

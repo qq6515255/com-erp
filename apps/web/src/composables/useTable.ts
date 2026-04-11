@@ -1,5 +1,4 @@
 import { ref, reactive } from 'vue'
-import type { Ref } from 'vue'
 
 interface UseTableOptions {
   fetchData: (params: any) => Promise<any>
@@ -32,19 +31,22 @@ export function useTable(options: UseTableOptions) {
   async function load() {
     state.loading = true
     try {
-      const res = await fetchData({
+      // 响应拦截器已解包到业务数据层，res 就是分页数据 { list, total, page, pageSize, totalPages }
+      const data = await fetchData({
         ...searchParams,
         page: state.page,
         pageSize: state.pageSize,
       })
-      // 处理统一响应格式
-      const data = res.data || res
       state.list = data.list || []
       state.total = data.total || 0
       state.page = data.page || state.page
       state.totalPages = data.totalPages || 0
     } catch (e) {
       console.error('加载数据失败:', e)
+      // 重置为空状态，避免展示过期数据
+      state.list = []
+      state.total = 0
+      state.totalPages = 0
     } finally {
       state.loading = false
     }
