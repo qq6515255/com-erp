@@ -1,5 +1,5 @@
-import type { BillType, BillStatus } from '../constants/bill-type'
-import type { BillStatus as BillStatusType } from '../constants/bill-status'
+import type { BillType } from '../constants/bill-type'
+import type { BillStatus } from '../constants/bill-status'
 
 /** 单据主表 */
 export interface Bill {
@@ -19,7 +19,7 @@ export interface Bill {
   deliveryMethod?: string
   handler?: string
   department?: string
-  status: BillStatusType
+  status: BillStatus
   submitUserId?: number
   submitAt?: string
   approveUserId?: number
@@ -78,7 +78,7 @@ export interface BillCreateDTO {
 /** 单据查询参数 */
 export interface BillQueryDTO {
   billType?: BillType
-  status?: BillStatusType
+  status?: BillStatus
   customerId?: number
   supplierId?: number
   warehouseId?: number
