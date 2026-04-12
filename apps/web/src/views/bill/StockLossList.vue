@@ -26,8 +26,8 @@
             <TableCell><div class="flex items-center gap-1">
               <Button variant="ghost" size="sm" @click="router.push(`/bills/${billType}/${item.id}`)">查看</Button>
               <Button variant="ghost" size="sm" @click="handlePrint(item)"><Printer class="h-3.5 w-3.5 mr-1" />打印</Button>
-              <Button variant="ghost" size="sm" class="text-green-600" v-if="item.status === 'DRAFT'" @click="handleSubmit(item)">提交</Button>
-              <Button variant="ghost" size="sm" class="text-green-600" v-if="item.status === 'SUBMITTED'" @click="handleApprove(item)">审核</Button>
+              <Button variant="ghost" size="sm" class="text-success" @click="handleSubmit(item)">提交</Button>
+              <Button variant="ghost" size="sm" class="text-success" @click="handleApprove(item)">审核</Button>
               <Button variant="ghost" size="sm" class="text-destructive" v-if="['DRAFT', 'SUBMITTED'].includes(item.status)" @click="handleCancel(item)">作废</Button>
             </div></TableCell>
           </TableRow>
@@ -35,10 +35,8 @@
         </TableBody>
       </Table>
     </div>
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-muted-foreground">共 {{ table.state.total }} 条</span>
-      <div class="flex items-center gap-1"><Button v-for="p in Math.min(table.state.totalPages, 10)" :key="p" @click="table.handlePageChange(p)" :variant="p === table.state.page ? 'default' : 'outline'" size="sm" class="h-8 w-8 p-0">{{ p }}</Button></div>
-    </div>
+    <DataPagination :total="table.state.total" :page="table.state.page"
+      :total-pages="table.state.totalPages" @page-change="table.handlePageChange" />
     <AlertDialog :open="actionDialogOpen" @update:open="actionDialogOpen = $event"><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>{{ actionTitle }}</AlertDialogTitle><AlertDialogDescription>{{ actionDesc }}</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel>取消</AlertDialogCancel><AlertDialogAction @click="confirmAction">{{ actionBtnText }}</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
     <BillPrintDialog :open="printDialogOpen" :bill-id="printBillId" :bill-label="billLabel" :party-label="partyLabel" @update:open="printDialogOpen = $event" />
   </div>
@@ -57,6 +55,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Plus, Printer, Download } from 'lucide-vue-next'
+import DataPagination from '@/components/common/DataPagination.vue'
 import BillPrintDialog from '@/components/bill/BillPrintDialog.vue'
 import { exportToFile, exportColumns } from '@/composables/useExport'
 

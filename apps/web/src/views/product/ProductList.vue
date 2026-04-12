@@ -62,15 +62,8 @@
     </div>
 
     <!-- 分页 -->
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-muted-foreground">共 {{ table.state.total }} 条</span>
-      <div class="flex items-center gap-1">
-        <Button v-for="p in table.state.totalPages" :key="p" @click="table.handlePageChange(p)"
-          :variant="p === table.state.page ? 'default' : 'outline'" size="sm" class="h-8 w-8 p-0">
-          {{ p }}
-        </Button>
-      </div>
-    </div>
+    <DataPagination :total="table.state.total" :page="table.state.page"
+      :total-pages="table.state.totalPages" @page-change="table.handlePageChange" />
 
     <!-- 删除确认对话框 -->
     <AlertDialog :open="deleteDialogOpen" @update:open="deleteDialogOpen = $event">
@@ -101,6 +94,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Plus, Download } from 'lucide-vue-next'
 import { exportToFile, exportColumns } from '@/composables/useExport'
+import DataPagination from '@/components/common/DataPagination.vue'
 
 const keyword = ref('')
 const table = useTable({ fetchData: productApi.list })

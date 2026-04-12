@@ -29,7 +29,7 @@
           <div class="space-y-2"><Label>描述</Label><Input v-model="form.description" /></div>
           <div class="space-y-2"><Label>权限</Label>
             <div class="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto border rounded-lg p-3">
-              <label v-for="p in allPermissions" :key="p.id" class="flex items-center gap-2 text-sm"><input type="checkbox" :value="p.id" v-model="form.permissionIds" class="rounded" />{{ p.name }}</label>
+              <label v-for="p in allPermissions" :key="p.id" class="flex items-center gap-2 text-sm"><Checkbox :value="p.id" :checked="form.permissionIds.includes(p.id)" @update:checked="(v: boolean) => { if (v) form.permissionIds.push(p.id); else form.permissionIds = form.permissionIds.filter((id: number) => id !== p.id) }" />{{ p.name }}</label>
             </div>
           </div>
           <DialogFooter><Button type="button" variant="outline" @click="showForm = false">取消</Button><Button type="submit">保存</Button></DialogFooter>
@@ -53,6 +53,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'

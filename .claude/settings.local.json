@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(claude --version)",
+      "Bash(npx -y hud --version)",
+      "Bash(bash:*)",
+      "Bash(node:*)",
+      "Bash(npm view:*)",
+      "Bash(npm install:*)",
+      "Bash(cat \"C:\\\\\\\\Users\\\\\\\\78257\\\\\\\\AppData\\\\\\\\Local\\\\\\\\Temp\\\\\\\\claude\\\\\\\\D-----dream-crm\\\\\\\\cb72f27f-8f89-4d1f-8636-bc6fb7c9529a\\\\\\\\tasks\\\\\\\\by27jx73k.output\")",
+      "mcp__plugin_oh-my-claudecode_t__state_list_active",
+      "mcp__plugin_oh-my-claudecode_t__state_clear",
+      "Bash(powershell -ExecutionPolicy Bypass -File scripts/sync-ai-rules.ps1)",
+      "Bash(ls -la \"D:/代码/dream-crm/.claude/\"*.md)",
+      "Bash(git add:*)"
+    ]
+  }
+}

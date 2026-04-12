@@ -34,12 +34,8 @@
         </TableBody>
       </Table>
     </div>
-    <div class="flex items-center justify-between text-sm">
-      <span class="text-muted-foreground">共 {{ table.state.total }} 条</span>
-      <div class="flex items-center gap-1">
-        <Button v-for="p in Math.min(table.state.totalPages, 10)" :key="p" @click="table.handlePageChange(p)" :variant="p === table.state.page ? 'default' : 'outline'" size="sm" class="h-8 w-8 p-0">{{ p }}</Button>
-      </div>
-    </div>
+    <DataPagination :total="table.state.total" :page="table.state.page"
+      :total-pages="table.state.totalPages" @page-change="table.handlePageChange" />
 
     <!-- 库存调整对话框 -->
     <Dialog :open="showAdjustForm" @update:open="showAdjustForm = $event">
@@ -102,6 +98,7 @@ import { inventoryApi, productApi, warehouseApi } from '@/api'
 import { formatCurrency } from '@dream-crm/shared'
 import { toast } from 'vue-sonner'
 import { Plus, Download } from 'lucide-vue-next'
+import DataPagination from '@/components/common/DataPagination.vue'
 import { exportToFile, exportColumns } from '@/composables/useExport'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -121,13 +118,7 @@ const summaryData = ref<any>({})
 // 下拉选项
 const productOptions = ref<any[]>([])
 const warehouseOptions = ref<any[]>([])
-const unitOptions = ref<any[]>([
-  { id: 1, name: '个', shortName: '个' }, { id: 2, name: '箱', shortName: '箱' },
-  { id: 3, name: '卷', shortName: '卷' }, { id: 4, name: '件', shortName: '件' },
-  { id: 5, name: '吨', shortName: '吨' }, { id: 6, name: '米', shortName: '米' },
-  { id: 7, name: '公斤', shortName: '公斤' }, { id: 8, name: '令', shortName: '令' },
-  { id: 9, name: '张', shortName: '张' },
-])
+const unitOptions = ref<any[]>([])
 
 // 调整表单
 const adjustForm = ref({

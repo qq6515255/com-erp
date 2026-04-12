@@ -1,183 +1,243 @@
 <template>
-  <div class="space-y-6">
+  <div class="max-w-5xl mx-auto space-y-6">
     <!-- 顶部标题栏 -->
     <div class="flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <button @click="goBack" class="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
-          ← 返回
-        </button>
+        <Button variant="ghost" size="sm" @click="goBack">
+          <ArrowLeft class="mr-1 h-4 w-4" />返回
+        </Button>
         <h1 class="text-xl font-semibold">{{ isEdit ? '编辑' : '新建' }}{{ billTypeLabel }}</h1>
       </div>
       <div class="flex items-center gap-3">
-        <button @click="goBack" class="px-4 py-2 border border-[var(--color-border)] rounded-lg text-sm hover:bg-[var(--color-muted)]">
-          取消
-        </button>
-        <button @click="handleSave" :disabled="saving"
-          class="px-4 py-2 bg-[var(--color-primary)] text-white rounded-lg text-sm hover:bg-[var(--color-primary-hover)] disabled:opacity-50">
+        <Button variant="outline" @click="goBack">取消</Button>
+        <Button @click="handleSave" :disabled="saving">
+          <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           {{ saving ? '保存中...' : '保存草稿' }}
-        </button>
-        <button v-if="!isEdit" @click="handleSaveAndSubmit" :disabled="saving"
-          class="px-4 py-2 bg-[var(--color-success)] text-white rounded-lg text-sm hover:opacity-90 disabled:opacity-50">
+        </Button>
+        <Button v-if="!isEdit" @click="handleSaveAndSubmit" :disabled="saving">
+          <Loader2 v-if="saving" class="mr-2 h-4 w-4 animate-spin" />
           保存并提交
-        </button>
+        </Button>
       </div>
     </div>
 
-    <!-- 基本信息 -->
-    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 space-y-4">
-      <h2 class="font-medium text-base border-b border-[var(--color-border)] pb-3">基本信息</h2>
-      <div class="grid grid-cols-4 gap-4">
-        <!-- 单据日期 -->
-        <div>
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">单据日期 <span class="text-red-500">*</span></label>
-          <input type="date" v-model="form.billDate"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
-        </div>
-
-        <!-- 客户/供应商 -->
-        <div v-if="showCustomer">
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">客户 <span class="text-red-500">*</span></label>
-          <select v-model="form.customerId"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
-            <option :value="undefined">请选择客户</option>
-            <option v-for="c in customerOptions" :key="c.id" :value="c.id">{{ c.name }}（{{ c.code }}）</option>
-          </select>
-        </div>
-        <div v-if="showSupplier">
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">供应商 <span class="text-red-500">*</span></label>
-          <select v-model="form.supplierId"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
-            <option :value="undefined">请选择供应商</option>
-            <option v-for="s in supplierOptions" :key="s.id" :value="s.id">{{ s.name }}（{{ s.code }}）</option>
-          </select>
-        </div>
-
-        <!-- 仓库 -->
-        <div>
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">仓库</label>
-          <select v-model="form.warehouseId"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]">
-            <option :value="undefined">请选择仓库</option>
-            <option v-for="w in warehouseOptions" :key="w.id" :value="w.id">{{ w.name }}</option>
-          </select>
-        </div>
-
-        <!-- 交货日期 -->
-        <div v-if="showDelivery">
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">交货日期</label>
-          <input type="date" v-model="form.deliveryDate"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
-        </div>
-
-        <!-- 经手人 -->
-        <div>
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">经手人</label>
-          <input v-model="form.handler" placeholder="经手人"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
-        </div>
-
-        <!-- 部门 -->
-        <div>
-          <label class="block text-sm text-[var(--color-muted-foreground)] mb-1">部门</label>
-          <input v-model="form.department" placeholder="部门"
-            class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)]" />
-        </div>
-      </div>
-    </div>
-
-    <!-- 明细行 -->
-    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 space-y-4">
-      <div class="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
-        <h2 class="font-medium text-base">商品明细</h2>
-        <button @click="addItem"
-          class="px-3 py-1.5 bg-[var(--color-primary)] text-white rounded-lg text-sm hover:bg-[var(--color-primary-hover)]">
-          + 添加商品
-        </button>
-      </div>
-
-      <div class="overflow-x-auto">
-        <table class="w-full text-sm">
-          <thead class="bg-[var(--color-muted)]">
-            <tr>
-              <th class="px-3 py-2 text-left font-medium w-8">#</th>
-              <th class="px-3 py-2 text-left font-medium min-w-[200px]">商品</th>
-              <th class="px-3 py-2 text-left font-medium min-w-[60px]">规格</th>
-              <th class="px-3 py-2 text-right font-medium w-24">数量</th>
-              <th class="px-3 py-2 text-left font-medium w-24">单位</th>
-              <th class="px-3 py-2 text-right font-medium w-28">单价</th>
-              <th class="px-3 py-2 text-right font-medium w-28">金额</th>
-              <th class="px-3 py-2 text-right font-medium w-24">税率%</th>
-              <th class="px-3 py-2 text-right font-medium w-28">税额</th>
-              <th class="px-3 py-2 text-center font-medium w-16">操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="(item, idx) in form.items" :key="idx" class="border-t border-[var(--color-border)]">
-              <td class="px-3 py-2 text-[var(--color-muted-foreground)]">{{ idx + 1 }}</td>
-              <td class="px-3 py-2">
-                <select v-model="item.productId" @change="onProductChange(item)"
-                  class="w-full px-2 py-1 border border-[var(--color-border)] rounded bg-[var(--color-background)] text-sm outline-none">
-                  <option :value="0">选择商品</option>
-                  <option v-for="p in productOptions" :key="p.id" :value="p.id">{{ p.code }} - {{ p.name }}</option>
-                </select>
-              </td>
-              <td class="px-3 py-2 text-[var(--color-muted-foreground)]">{{ getProductSpec(item.productId) }}</td>
-              <td class="px-3 py-2">
-                <input type="number" v-model.number="item.qty" @input="calcItemAmount(item)" min="0" step="0.01"
-                  class="w-full px-2 py-1 border border-[var(--color-border)] rounded bg-[var(--color-background)] text-sm text-right outline-none" />
-              </td>
-              <td class="px-3 py-2">
-                <select v-model="item.unitId"
-                  class="w-full px-2 py-1 border border-[var(--color-border)] rounded bg-[var(--color-background)] text-sm outline-none">
-                  <option v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.shortName || u.name }}</option>
-                </select>
-              </td>
-              <td class="px-3 py-2">
-                <input type="number" v-model.number="item.price" @input="calcItemAmount(item)" min="0" step="0.01"
-                  class="w-full px-2 py-1 border border-[var(--color-border)] rounded bg-[var(--color-background)] text-sm text-right outline-none" />
-              </td>
-              <td class="px-3 py-2 text-right font-mono">{{ formatCurrency(item.amount) }}</td>
-              <td class="px-3 py-2">
-                <input type="number" v-model.number="item.taxRate" @input="calcItemAmount(item)" min="0" max="100" step="0.01"
-                  class="w-full px-2 py-1 border border-[var(--color-border)] rounded bg-[var(--color-background)] text-sm text-right outline-none" />
-              </td>
-              <td class="px-3 py-2 text-right font-mono">{{ formatCurrency(item.taxAmount || 0) }}</td>
-              <td class="px-3 py-2 text-center">
-                <button @click="removeItem(idx)" class="text-[var(--color-destructive)] hover:underline text-xs">删除</button>
-              </td>
-            </tr>
-            <tr v-if="form.items.length === 0">
-              <td colspan="10" class="px-3 py-6 text-center text-[var(--color-muted-foreground)]">暂无明细，请点击"添加商品"</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- 合计栏 -->
-      <div class="flex justify-end pt-3 border-t border-[var(--color-border)]">
-        <div class="space-y-1 text-sm">
-          <div class="flex justify-between gap-8">
-            <span class="text-[var(--color-muted-foreground)]">金额合计：</span>
-            <span class="font-mono">{{ formatCurrency(totalAmount) }}</span>
+    <!-- 基本信息卡片 -->
+    <Card>
+      <CardHeader>
+        <CardTitle>基本信息</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div class="grid grid-cols-4 gap-4">
+          <!-- 单据日期 -->
+          <div class="space-y-2">
+            <Label>单据日期 <span class="text-destructive">*</span></Label>
+            <Input v-model="form.billDate" type="date" required />
           </div>
-          <div class="flex justify-between gap-8">
-            <span class="text-[var(--color-muted-foreground)]">税额合计：</span>
-            <span class="font-mono">{{ formatCurrency(totalTax) }}</span>
+
+          <!-- 客户 -->
+          <div v-if="showCustomer" class="space-y-2">
+            <Label>客户 <span class="text-destructive">*</span></Label>
+            <Select v-model="form.customerId">
+              <SelectTrigger>
+                <SelectValue placeholder="请选择客户" />
+              </SelectTrigger>
+                <SelectContent>
+                <SelectItem v-for="c in customerOptions" :key="c.id" :value="String(c.id)">
+                  {{ c.name }}（{{ c.code }}）
+                </SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-          <div class="flex justify-between gap-8 text-base font-semibold">
-            <span>价税合计：</span>
-            <span class="font-mono text-[var(--color-primary)]">{{ formatCurrency(totalAmount + totalTax) }}</span>
+
+          <!-- 供应商 -->
+          <div v-if="showSupplier" class="space-y-2">
+            <Label>供应商 <span class="text-destructive">*</span></Label>
+            <Select v-model="form.supplierId">
+              <SelectTrigger>
+                <SelectValue placeholder="请选择供应商" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="s in supplierOptions" :key="s.id" :value="String(s.id)">
+                  {{ s.name }}（{{ s.code }}）
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <!-- 仓库 -->
+          <div class="space-y-2">
+            <Label>仓库</Label>
+            <Select v-model="form.warehouseId">
+              <SelectTrigger>
+                <SelectValue placeholder="请选择仓库" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="w in warehouseOptions" :key="w.id" :value="String(w.id)">
+                  {{ w.name }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <!-- 交货日期 -->
+          <div v-if="showDelivery" class="space-y-2">
+            <Label>交货日期</Label>
+            <Input v-model="form.deliveryDate" type="date" />
+          </div>
+
+          <!-- 经手人 -->
+          <div class="space-y-2">
+            <Label>经手人</Label>
+            <Input v-model="form.handler" placeholder="经手人" />
+          </div>
+
+          <!-- 部门 -->
+          <div class="space-y-2">
+            <Label>部门</Label>
+            <Input v-model="form.department" placeholder="部门" />
           </div>
         </div>
-      </div>
-    </div>
+      </CardContent>
+    </Card>
 
-    <!-- 备注 -->
-    <div class="rounded-xl border border-[var(--color-border)] bg-[var(--color-card)] p-6 space-y-3">
-      <h2 class="font-medium text-base">备注</h2>
-      <textarea v-model="form.notes" rows="3" placeholder="输入备注信息..."
-        class="w-full px-3 py-2 border border-[var(--color-border)] rounded-lg bg-[var(--color-background)] text-sm outline-none focus:ring-2 focus:ring-[var(--color-primary)] resize-none"></textarea>
-    </div>
+    <!-- 商品明细卡片 -->
+    <Card>
+      <CardHeader class="flex flex-row items-center justify-between">
+        <CardTitle>商品明细</CardTitle>
+        <Button size="sm" @click="addItem">
+          <Plus class="mr-1 h-4 w-4" />添加商品
+        </Button>
+      </CardHeader>
+      <CardContent>
+        <div class="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead class="w-8">#</TableHead>
+                <TableHead class="min-w-[200px]">商品</TableHead>
+                <TableHead class="min-w-[60px]">规格</TableHead>
+                <TableHead class="w-24 text-right">数量</TableHead>
+                <TableHead class="w-24">单位</TableHead>
+                <TableHead class="w-28 text-right">单价</TableHead>
+                <TableHead class="w-28 text-right">金额</TableHead>
+                <TableHead class="w-24 text-right">税率%</TableHead>
+                <TableHead class="w-28 text-right">税额</TableHead>
+                <TableHead class="w-16 text-center">操作</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="(item, idx) in form.items" :key="idx">
+                <TableCell class="text-muted-foreground">{{ idx + 1 }}</TableCell>
+                <TableCell>
+                  <Select v-model="item.productId" @update:model-value="onProductChange(item)">
+                    <SelectTrigger class="h-8 text-xs">
+                      <SelectValue placeholder="选择商品" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">
+                        {{ p.code }} - {{ p.name }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell class="text-muted-foreground">{{ getProductSpec(item.productId) }}</TableCell>
+                <TableCell>
+                  <Input v-model.number="item.qty" type="number" min="0" step="0.01"
+                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
+                </TableCell>
+                <TableCell>
+                  <Select v-model="item.unitId">
+                    <SelectTrigger class="h-8 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">
+                        {{ u.shortName || u.name }}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell>
+                  <Input v-model.number="item.price" type="number" min="0" step="0.01"
+                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
+                </TableCell>
+                <TableCell class="text-right font-mono">{{ formatCurrency(item.amount) }}</TableCell>
+                <TableCell>
+                  <Input v-model.number="item.taxRate" type="number" min="0" max="100" step="0.01"
+                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
+                </TableCell>
+                <TableCell class="text-right font-mono">{{ formatCurrency(item.taxAmount || 0) }}</TableCell>
+                <TableCell class="text-center">
+                  <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive h-7 text-xs"
+                    @click="removeItem(idx)">
+                    删除
+                  </Button>
+                </TableCell>
+              </TableRow>
+              <TableRow v-if="form.items.length === 0">
+                <TableCell colspan="10" class="h-24 text-center text-muted-foreground">
+                  暂无明细，请点击"添加商品"
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+
+        <!-- 合计栏 -->
+        <div class="flex justify-end pt-4 border-t mt-4">
+          <div class="space-y-1 text-sm">
+            <div class="flex justify-between gap-8">
+              <span class="text-muted-foreground">金额合计：</span>
+              <span class="font-mono">{{ formatCurrency(totalAmount) }}</span>
+            </div>
+            <div class="flex justify-between gap-8">
+              <span class="text-muted-foreground">税额合计：</span>
+              <span class="font-mono">{{ formatCurrency(totalTax) }}</span>
+            </div>
+            <div class="flex justify-between gap-8 text-base font-semibold">
+              <span>价税合计：</span>
+              <span class="font-mono text-primary">{{ formatCurrency(totalAmount + totalTax) }}</span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
+    <!-- 备注卡片 -->
+    <Card>
+      <CardHeader>
+        <CardTitle>备注</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Textarea v-model="form.notes" rows="3" placeholder="输入备注信息..." />
+      </CardContent>
+    </Card>
+
+    <!-- 验证错误提示 AlertDialog -->
+    <AlertDialog :open="validationDialogOpen" @update:open="validationDialogOpen = $event">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>提示</AlertDialogTitle>
+          <AlertDialogDescription>{{ validationMessage }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction @click="validationDialogOpen = false">知道了</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <!-- 操作失败提示 AlertDialog -->
+    <AlertDialog :open="errorDialogOpen" @update:open="errorDialogOpen = $event">
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>操作失败</AlertDialogTitle>
+          <AlertDialogDescription>{{ errorMessage }}</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogAction @click="errorDialogOpen = false">知道了</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   </div>
 </template>
 
@@ -185,7 +245,24 @@
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { billApi, productApi, customerApi, supplierApi, warehouseApi } from '@/api'
-import { BillType, BILL_TYPE_LABEL } from '@dream-crm/shared'
+import { BillType, BILL_TYPE_LABEL, formatCurrency } from '@dream-crm/shared'
+import { toast } from 'vue-sonner'
+
+// shadcn-vue 组件
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import {
+  AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+
+// lucide 图标
+import { ArrowLeft, Plus, Loader2 } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -219,12 +296,18 @@ const unitOptions = ref<any[]>([])
 // 表单数据
 const saving = ref(false)
 
+// 替换 alert() 的对话框状态
+const validationDialogOpen = ref(false)
+const validationMessage = ref('')
+const errorDialogOpen = ref(false)
+const errorMessage = ref('')
+
 const form = reactive({
   billType: billType.value,
   billDate: new Date().toISOString().split('T')[0],
-  customerId: undefined as number | undefined,
-  supplierId: undefined as number | undefined,
-  warehouseId: undefined as number | undefined,
+  customerId: undefined as string | undefined,
+  supplierId: undefined as string | undefined,
+  warehouseId: undefined as string | undefined,
   deliveryDate: undefined as string | undefined,
   deliveryMethod: undefined as string | undefined,
   handler: undefined as string | undefined,
@@ -234,24 +317,24 @@ const form = reactive({
 })
 
 interface BillFormItem {
-  productId: number
+  productId: string
   qty: number
-  unitId: number
+  unitId: string
   price: number
   amount: number
   taxRate: number
   taxAmount: number
   lossRate: number
-  warehouseId: number | undefined
+  warehouseId: string | undefined
   batchNo: string
   notes: string
 }
 
 function createEmptyItem(): BillFormItem {
   return {
-    productId: 0,
+    productId: '',
     qty: 1,
-    unitId: 0,
+    unitId: '',
     price: 0,
     amount: 0,
     taxRate: 0,
@@ -267,11 +350,12 @@ function createEmptyItem(): BillFormItem {
 const totalAmount = computed(() => form.items.reduce((sum, i) => sum + (i.amount || 0), 0))
 const totalTax = computed(() => form.items.reduce((sum, i) => sum + (i.taxAmount || 0), 0))
 
-// 商品选择变更
+// 商品选择变更 — 注意 Select 的 v-model 已绑定 item.productId，
+// 这里只需要处理选中后的联动逻辑
 function onProductChange(item: BillFormItem) {
-  const product = productOptions.value.find(p => p.id === item.productId)
+  const product = productOptions.value.find(p => String(p.id) === item.productId)
   if (product) {
-    item.unitId = product.defaultUnitId || 0
+    item.unitId = String(product.defaultUnitId || '')
     // 如果是销售类，取零售价；采购类取参考价
     if (showCustomer.value) {
       const retailPrice = product.prices?.find((p: any) => p.priceType === 'RETAIL')
@@ -284,8 +368,8 @@ function onProductChange(item: BillFormItem) {
   }
 }
 
-function getProductSpec(productId: number): string {
-  const p = productOptions.value.find(p => p.id === productId)
+function getProductSpec(productId: string): string {
+  const p = productOptions.value.find(p => String(p.id) === productId)
   return p?.spec || ''
 }
 
@@ -304,10 +388,7 @@ function removeItem(idx: number) {
   form.items.splice(idx, 1)
 }
 
-// 格式化
-function formatCurrency(val: number): string {
-  return '¥' + (val || 0).toFixed(2)
-}
+// formatCurrency 已从 @dream-crm/shared 导入
 
 // 加载选项数据
 async function loadOptions() {
@@ -329,20 +410,12 @@ async function loadOptions() {
     for (const p of productOptions.value) {
       if (p.defaultUnit) unitSet.set(p.defaultUnit.id, p.defaultUnit)
     }
-    // 如果商品没有 defaultUnit，用仓库列表中的单位（简化处理）
     unitOptions.value = Array.from(unitSet.values())
-    // 如果没找到单位，添加几个常用的
-    if (unitOptions.value.length === 0) {
-      unitOptions.value = [
-        { id: 1, name: '个', shortName: '个' },
-        { id: 2, name: '箱', shortName: '箱' },
-        { id: 3, name: '卷', shortName: '卷' },
-        { id: 4, name: '件', shortName: '件' },
-        { id: 5, name: '吨', shortName: '吨' },
-      ]
-    }
+
+    // 单位数据从商品的 defaultUnit 中收集
+    // 后续可新增 unitApi 从后端直接获取计量单位列表
   } catch (e) {
-    console.error('加载选项失败:', e)
+    toast.error('加载选项失败')
   }
 }
 
@@ -353,29 +426,29 @@ async function loadBillData() {
     const res = await billApi.detail(billId.value)
     const bill = res
     form.billDate = bill.billDate?.split('T')[0] || form.billDate
-    form.customerId = bill.customerId
-    form.supplierId = bill.supplierId
-    form.warehouseId = bill.warehouseId
+    form.customerId = bill.customerId ? String(bill.customerId) : undefined
+    form.supplierId = bill.supplierId ? String(bill.supplierId) : undefined
+    form.warehouseId = bill.warehouseId ? String(bill.warehouseId) : undefined
     form.deliveryDate = bill.deliveryDate?.split('T')[0]
     form.deliveryMethod = bill.deliveryMethod
     form.handler = bill.handler
     form.department = bill.department
     form.notes = bill.notes
     form.items = (bill.items || []).map((i: any) => ({
-      productId: i.productId,
+      productId: String(i.productId || ''),
       qty: Number(i.qty),
-      unitId: i.unitId,
+      unitId: String(i.unitId || ''),
       price: Number(i.price),
       amount: Number(i.amount),
       taxRate: Number(i.taxRate || 0),
       taxAmount: Number(i.taxAmount || 0),
       lossRate: Number(i.lossRate || 0),
-      warehouseId: i.warehouseId,
+      warehouseId: i.warehouseId ? String(i.warehouseId) : undefined,
       batchNo: i.batchNo || '',
       notes: i.notes || '',
     }))
   } catch (e) {
-    console.error('加载单据失败:', e)
+    toast.error('加载单据失败')
   }
 }
 
@@ -384,33 +457,7 @@ async function handleSave() {
   if (!validateForm()) return
   saving.value = true
   try {
-    const payload = {
-      billType: billType.value,
-      billDate: form.billDate,
-      customerId: form.customerId,
-      supplierId: form.supplierId,
-      warehouseId: form.warehouseId,
-      deliveryDate: form.deliveryDate,
-      deliveryMethod: form.deliveryMethod,
-      handler: form.handler,
-      department: form.department,
-      notes: form.notes,
-      items: form.items.filter(i => i.productId > 0).map((i, idx) => ({
-        lineNo: idx + 1,
-        productId: i.productId,
-        qty: i.qty,
-        unitId: i.unitId,
-        price: i.price,
-        amount: i.amount,
-        taxRate: i.taxRate,
-        taxAmount: i.taxAmount,
-        lossRate: i.lossRate,
-        warehouseId: i.warehouseId,
-        batchNo: i.batchNo || undefined,
-        notes: i.notes || undefined,
-      })),
-    }
-
+    const payload = buildPayload()
     if (isEdit.value && billId.value) {
       await billApi.create(payload) // 暂用 create，后端需要 update 接口
     } else {
@@ -419,7 +466,8 @@ async function handleSave() {
     goBack()
   } catch (e) {
     console.error('保存失败:', e)
-    alert('保存失败，请检查数据后重试')
+    errorMessage.value = '保存失败，请检查数据后重试'
+    errorDialogOpen.value = true
   } finally {
     saving.value = false
   }
@@ -430,33 +478,7 @@ async function handleSaveAndSubmit() {
   if (!validateForm()) return
   saving.value = true
   try {
-    const payload = {
-      billType: billType.value,
-      billDate: form.billDate,
-      customerId: form.customerId,
-      supplierId: form.supplierId,
-      warehouseId: form.warehouseId,
-      deliveryDate: form.deliveryDate,
-      deliveryMethod: form.deliveryMethod,
-      handler: form.handler,
-      department: form.department,
-      notes: form.notes,
-      items: form.items.filter(i => i.productId > 0).map((i, idx) => ({
-        lineNo: idx + 1,
-        productId: i.productId,
-        qty: i.qty,
-        unitId: i.unitId,
-        price: i.price,
-        amount: i.amount,
-        taxRate: i.taxRate,
-        taxAmount: i.taxAmount,
-        lossRate: i.lossRate,
-        warehouseId: i.warehouseId,
-        batchNo: i.batchNo || undefined,
-        notes: i.notes || undefined,
-      })),
-    }
-
+    const payload = buildPayload()
     const res = await billApi.create(payload)
     const bill = res
     if (bill?.id) {
@@ -465,38 +487,76 @@ async function handleSaveAndSubmit() {
     goBack()
   } catch (e) {
     console.error('保存提交失败:', e)
-    alert('保存提交失败，请检查数据后重试')
+    errorMessage.value = '保存提交失败，请检查数据后重试'
+    errorDialogOpen.value = true
   } finally {
     saving.value = false
   }
 }
 
-// 验证
+// 构建 payload
+function buildPayload() {
+  return {
+    billType: billType.value,
+    billDate: form.billDate,
+    customerId: form.customerId ? Number(form.customerId) : undefined,
+    supplierId: form.supplierId ? Number(form.supplierId) : undefined,
+    warehouseId: form.warehouseId ? Number(form.warehouseId) : undefined,
+    deliveryDate: form.deliveryDate,
+    deliveryMethod: form.deliveryMethod,
+    handler: form.handler,
+    department: form.department,
+    notes: form.notes,
+    items: form.items.filter(i => i.productId).map((i, idx) => ({
+      lineNo: idx + 1,
+      productId: Number(i.productId),
+      qty: i.qty,
+      unitId: Number(i.unitId) || 0,
+      price: i.price,
+      amount: i.amount,
+      taxRate: i.taxRate,
+      taxAmount: i.taxAmount,
+      lossRate: i.lossRate,
+      warehouseId: i.warehouseId ? Number(i.warehouseId) : undefined,
+      batchNo: i.batchNo || undefined,
+      notes: i.notes || undefined,
+    })),
+  }
+}
+
+// 验证 — 使用 AlertDialog 替代 alert()
 function validateForm(): boolean {
   if (!form.billDate) {
-    alert('请选择单据日期')
+    validationMessage.value = '请选择单据日期'
+    validationDialogOpen.value = true
     return false
   }
   if (showCustomer.value && !form.customerId) {
-    alert('请选择客户')
+
+    validationMessage.value = '请选择客户'
+    validationDialogOpen.value = true
     return false
   }
   if (showSupplier.value && !form.supplierId) {
-    alert('请选择供应商')
+    validationMessage.value = '请选择供应商'
+    validationDialogOpen.value = true
     return false
   }
-  const validItems = form.items.filter(i => i.productId > 0)
+  const validItems = form.items.filter(i => i.productId)
   if (validItems.length === 0) {
-    alert('请至少添加一条商品明细')
+    validationMessage.value = '请至少添加一条商品明细'
+    validationDialogOpen.value = true
     return false
   }
   for (const item of validItems) {
     if (!item.qty || item.qty <= 0) {
-      alert('商品数量必须大于0')
+      validationMessage.value = '商品数量必须大于0'
+      validationDialogOpen.value = true
       return false
     }
     if (!item.unitId) {
-      alert('请选择单位')
+      validationMessage.value = '请选择单位'
+      validationDialogOpen.value = true
       return false
     }
   }

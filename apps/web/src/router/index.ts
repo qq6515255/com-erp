@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
+import { toast } from 'vue-sonner'
 
 const staticRoutes: RouteRecordRaw[] = [
   {
@@ -302,6 +303,15 @@ const staticRoutes: RouteRecordRaw[] = [
       },
     ],
   },
+  {
+    path: '/:pathMatch(.*)*',
+    name: 'NotFound',
+    component: () => import('@/views/auth/Login.vue'),
+    beforeEnter: (_to, _from, next) => {
+      next({ name: 'Dashboard' })
+    },
+    meta: { public: true },
+  },
 ]
 
 const router = createRouter({
@@ -342,8 +352,8 @@ router.beforeEach(async (to, _from, next) => {
   // 权限检查
   const requiredPermission = to.meta.permission as string | undefined
   if (requiredPermission && !authStore.hasPermission(requiredPermission)) {
-    // 无权限时跳转到首页
-    console.warn(`[权限] 缺少权限: ${requiredPermission}`)
+    // 无权限时提示用户并跳转到首页
+    toast.error('无权限访问该页面')
     next({ name: 'Dashboard' })
     return
   }

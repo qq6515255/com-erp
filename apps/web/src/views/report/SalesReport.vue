@@ -18,7 +18,7 @@
             <TableCell class="text-right font-mono">{{ item.quantity }}</TableCell>
             <TableCell class="text-right font-mono">{{ formatCurrency(item.amount) }}</TableCell>
             <TableCell class="text-right font-mono">{{ formatCurrency(item.cost) }}</TableCell>
-            <TableCell class="text-right font-mono" :class="item.profit >= 0 ? 'text-green-600' : 'text-destructive'">{{ formatCurrency(item.profit) }}</TableCell>
+            <TableCell class="text-right font-mono" :class="item.profit >= 0 ? 'text-success' : 'text-destructive'">{{ formatCurrency(item.profit) }}</TableCell>
           </TableRow>
           <TableRow v-if="reportData.length === 0"><TableCell colspan="5" class="h-24 text-center text-muted-foreground">暂无数据</TableCell></TableRow>
         </TableBody>

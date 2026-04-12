@@ -3,7 +3,7 @@
 > 本文件用于跨工具同步任务进度。任何 AI 编程工具或开发者都可读写此文件。
 > 更新后请 git commit，确保其他工具能读到最新状态。
 >
-> 最后更新：2026-04-11
+> 最后更新：2026-04-12
 
 ---
 
@@ -19,7 +19,7 @@ Phase 6 DTO 补充      ██████████████████�
 Phase 7 打印模板      ████████████████████ 100% ✅
 Phase 8 数据导出      ████████████████████ 100% ✅
 Phase 8.5 浏览器验证  █░░░░░░░░░░░░░░░░░░░   5% 🔵 进行中
-Phase 8.6 BillForm    ░░░░░░░░░░░░░░░░░░░░   0% 🔲
+Phase 8.6 BillForm    ██████████████████░░  90% 🔵 进行中
 Phase 8.7 优化补强    ░░░░░░░░░░░░░░░░░░░░   0% 🔲
 Phase 9 数据迁移      ⏸️ 搁置
 Phase 10 AI/高级      ░░░░░░░░░░░░░░░░░░░░   0% 🔲
@@ -43,11 +43,23 @@ Phase 10 AI/高级      ░░░░░░░░░░░░░░░░░░�
 - [ ] 退出登录 + Token 刷新
 - [ ] 修复验证中发现的所有 bug
 
-### Phase 8.6: BillForm 重构 + vxe-table 集成 🔲
+### Phase 8.6: BillForm 重构 + 设计系统合规 🔵 进行中（90%）
 
-- [ ] BillForm 用 shadcn 组件重写
-- [ ] vxe-table 可编辑明细行
-- [ ] 13 种单据类型适配
+- [x] BillForm 用 shadcn 组件重写（替换 37 处 var()、19 处原生 HTML、3 处 alert()）
+- [x] DataPagination 通用分页组件（封装 shadcn Pagination + useTable 对接）
+- [x] 18 个列表页手写分页统一替换为 DataPagination
+- [x] PaymentList confirm() 已确认使用 AlertDialog，无需修复
+- [x] ProductForm 3处原生select替换为shadcn Select + 消除硬编码单位
+- [x] RoleList 原生checkbox替换为shadcn Checkbox
+- [x] DataPagination 原生button替换为Button组件 + 消除ring-offset-background
+- [x] 13处text-green-600统一替换为text-success
+- [x] globals.css暗色模式success颜色修复
+- [x] BillForm formatCurrency改用shared包 + console.error改toast
+- [x] InventoryList消除硬编码单位数据
+- [x] DialogContent/SheetContent修复ring-offset-background（v4兼容）
+- [x] 添加404通配路由 + 权限拒绝toast提示
+- [ ] vxe-table 可编辑明细行（待集成）
+- [ ] 13 种单据类型端到端验证
 
 ### Phase 8.7: 优化 & 补强 🔲
 
@@ -151,14 +163,16 @@ Phase 10 AI/高级      ░░░░░░░░░░░░░░░░░░�
 
 ## ⚠️ 已知问题
 
-| 问题                       | 严重度 | 状态             |
-| -------------------------- | ------ | ---------------- |
-| **从未端到端跑通过**       | 🔴 高  | Phase 8.5 进行中 |
-| BillForm 未用 shadcn 重构  | 🟡 中  | Phase 8.6 待开发 |
-| vxe-table 未集成           | 🟡 中  | Phase 8.6 待开发 |
-| 前端 main chunk 710KB 过大 | 🟡 中  | Phase 8.7 待优化 |
-| 测试覆盖率为 0             | 🟡 中  | Phase 8.7 待补充 |
-| Redis 缓存未启用           | 🟢 低  | Phase 8.7 待开发 |
+| 问题                                 | 严重度 | 状态                |
+| ------------------------------------ | ------ | ------------------- |
+| **从未端到端跑通过**                 | 🔴 高  | Phase 8.5 进行中    |
+| 原生select/checkbox/button已全部替换 | 🟡 中  | Phase 8.6 ✅ 已完成 |
+| text-green-600已替换为text-success   | 🟡 中  | Phase 8.6 ✅ 已完成 |
+| ring-offset-background已全部消除     | 🟡 中  | Phase 8.6 ✅ 已完成 |
+| vxe-table 未集成                     | 🟡 中  | Phase 8.6 待开发    |
+| 前端 main chunk 710KB 过大           | 🟡 中  | Phase 8.7 待优化    |
+| 测试覆盖率为 0                       | 🟡 中  | Phase 8.7 待补充    |
+| Redis 缓存未启用                     | 🟢 低  | Phase 8.7 待开发    |
 
 ---
 

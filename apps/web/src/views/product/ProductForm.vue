@@ -45,30 +45,33 @@
             </div>
             <div class="space-y-2">
               <Label for="categoryId">分类</Label>
-              <select id="categoryId" v-model="form.categoryId"
-                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option :value="undefined">请选择分类</option>
-                <option v-for="c in categoryOptions" :key="c.id" :value="c.id">{{ c.name }}</option>
-              </select>
+              <Select v-model="form.categoryId" @update:model-value="(v: string) => form.categoryId = v ? Number(v) : undefined">
+                <SelectTrigger><SelectValue placeholder="请选择分类" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="c in categoryOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-4">
             <div class="space-y-2">
               <Label for="defaultUnitId">默认单位</Label>
-              <select id="defaultUnitId" v-model="form.defaultUnitId"
-                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option :value="undefined">请选择单位</option>
-                <option v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
-              </select>
+              <Select v-model="form.defaultUnitId" @update:model-value="(v: string) => form.defaultUnitId = v ? Number(v) : undefined">
+                <SelectTrigger><SelectValue placeholder="请选择单位" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">{{ u.name }}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
             <div class="space-y-2">
               <Label for="purchaseUnitId">采购单位</Label>
-              <select id="purchaseUnitId" v-model="form.purchaseUnitId"
-                class="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                <option :value="undefined">请选择单位</option>
-                <option v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.name }}</option>
-              </select>
+              <Select v-model="form.purchaseUnitId" @update:model-value="(v: string) => form.purchaseUnitId = v ? Number(v) : undefined">
+                <SelectTrigger><SelectValue placeholder="请选择单位" /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">{{ u.name }}</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
           </div>
 
@@ -114,6 +117,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Loader2 } from 'lucide-vue-next'
 
 const route = useRoute()
@@ -121,11 +125,7 @@ const router = useRouter()
 const isEdit = computed(() => !!route.params.id)
 const submitting = ref(false)
 const categoryOptions = ref<any[]>([])
-const unitOptions = ref<any[]>([
-  { id: 1, name: '个' }, { id: 2, name: '箱' }, { id: 3, name: '卷' },
-  { id: 4, name: '件' }, { id: 5, name: '吨' }, { id: 6, name: '米' },
-  { id: 7, name: '公斤' }, { id: 8, name: '令' }, { id: 9, name: '张' },
-])
+const unitOptions = ref<any[]>([])
 
 const form = reactive({
   code: '',
@@ -188,6 +188,15 @@ onMounted(async () => {
   try {
     const cats = await categoryApi.list({ pageSize: 9999 })
     categoryOptions.value = (cats as any).list || []
+
+    // 从商品数据中收集单位选项（与 BillForm 一致）
+    const prods = await productApi.list({ pageSize: 9999, status: true })
+    const productList = (prods as any).data?.list || (prods as any).list || []
+    const unitSet = new Map<number, any>()
+    for (const p of productList) {
+      if (p.defaultUnit) unitSet.set(p.defaultUnit.id, p.defaultUnit)
+    }
+    unitOptions.value = Array.from(unitSet.values())
   } catch {}
   if (isEdit.value) {
     loadProduct(Number(route.params.id))

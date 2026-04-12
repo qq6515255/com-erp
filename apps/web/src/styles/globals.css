@@ -9,7 +9,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /* shadcn-vue 设计系统变量 (oklch) */
-::root {
+:root {
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.129 0.042 264.695);
@@ -79,7 +79,7 @@
   --sidebar-accent-foreground: oklch(0.984 0.003 247.858);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.551 0.027 264.364);
-  --success: oklch(0.828 0.189 84.429);
+  --success: oklch(0.723 0.219 149.579);
   --warning: oklch(0.769 0.188 70.08);
 }
 
