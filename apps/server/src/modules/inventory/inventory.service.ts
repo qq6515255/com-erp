@@ -103,9 +103,15 @@ export class InventoryService {
         : undefined,
     })
 
-    const summary = products.map((p) => {
-      const totalQty = p.inventoryItems.reduce((s, i) => s + Number(i.qty), 0)
-      const totalCost = p.inventoryItems.reduce((s, i) => s + Number(i.totalCost || 0), 0)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const summary = products.map((p: any) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const totalQty = p.inventoryItems.reduce((s: number, i: any) => s + Number(i.qty), 0)
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const totalCost = p.inventoryItems.reduce(
+        (s: number, i: any) => s + Number(i.totalCost || 0),
+        0
+      )
       const avgCost = totalQty > 0 ? totalCost / totalQty : 0
       return {
         productId: p.id,
@@ -118,7 +124,8 @@ export class InventoryService {
         avgCost,
         minStock: Number(p.minStock),
         isLowStock: totalQty <= Number(p.minStock) && Number(p.minStock) > 0,
-        warehouseDetail: p.inventoryItems.map((i) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        warehouseDetail: p.inventoryItems.map((i: any) => ({
           warehouse: i.warehouse.name,
           qty: Number(i.qty),
           availableQty: Number(i.availableQty),

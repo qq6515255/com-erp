@@ -34,8 +34,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 
     if (!user || !user.status) return null
 
-    const permissions = user.roles.flatMap((ur) =>
-      ur.role.permissions.map((rp) => rp.permission.code)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const permissions = user.roles.flatMap((ur: any) =>
+      ur.role.permissions.map((rp: any) => rp.permission.code)
     )
 
     return {

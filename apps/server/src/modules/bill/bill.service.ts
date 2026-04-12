@@ -168,6 +168,76 @@ export class BillService {
     })
   }
 
+  async update(id: number, dto: any, userId: number) {
+    const bill = await this.findBillOrThrow(id)
+
+    // 只有草稿状态可以编辑
+    if (bill.status !== BillStatus.DRAFT) {
+      throw new BadRequestException('只有草稿状态的单据可以编辑')
+    }
+
+    // 计算金额
+    let totalAmount = 0
+    let taxAmount = 0
+    for (const item of dto.items || []) {
+      totalAmount += Number(item.amount) || 0
+      taxAmount += Number(item.taxAmount) || 0
+    }
+    const finalAmount = totalAmount - (Number(dto.discountAmount) || 0) + taxAmount
+
+    // 删除旧的明细，创建新的明细
+    await prisma.billItem.deleteMany({ where: { billId: id } })
+
+    return prisma.bill.update({
+      where: { id },
+      data: {
+        billDate: dto.billDate ? new Date(dto.billDate) : undefined,
+        customerId: dto.customerId,
+        supplierId: dto.supplierId,
+        warehouseId: dto.warehouseId,
+        totalAmount,
+        discountAmount: dto.discountAmount || 0,
+        taxAmount,
+        finalAmount,
+        deliveryDate: dto.deliveryDate ? new Date(dto.deliveryDate) : null,
+        deliveryMethod: dto.deliveryMethod,
+        handler: dto.handler,
+        department: dto.department,
+        notes: dto.notes,
+        items: {
+          create: (dto.items || []).map((item: any) => ({
+            lineNo: item.lineNo,
+            productId: item.productId,
+            qty: item.qty,
+            unitId: item.unitId,
+            baseQty: item.baseQty,
+            lossRate: item.lossRate || 0,
+            actualQty: item.actualQty,
+            price: item.price,
+            costPrice: item.costPrice,
+            referencePrice: item.referencePrice,
+            amount: item.amount,
+            taxRate: item.taxRate,
+            taxAmount: item.taxAmount,
+            warehouseId: item.warehouseId,
+            batchNo: item.batchNo,
+            notes: item.notes,
+            sortOrder: item.lineNo,
+          })),
+        },
+        logs: {
+          create: { action: 'UPDATE', userId, detail: { message: '修改单据' } },
+        },
+      },
+      include: {
+        items: true,
+        customer: true,
+        supplier: true,
+        warehouse: true,
+      },
+    })
+  }
+
   async submit(id: number, userId: number) {
     const bill = await this.findBillOrThrow(id)
     this.validateStatusTransition(bill.status, BillStatus.SUBMITTED)

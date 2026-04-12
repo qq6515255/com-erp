@@ -32,16 +32,19 @@ export class ReportService {
       })
 
       // 获取客户名称
-      const customerIds = data.map((d) => d.customerId).filter(Boolean) as number[]
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const customerIds = data.map((d: any) => d.customerId).filter(Boolean) as number[]
       const customers = await prisma.customer.findMany({
         where: { id: { in: customerIds } },
         select: { id: true, name: true, code: true },
       })
-      const customerMap = new Map(customers.map((c) => [c.id, c]))
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const customerMap = new Map(customers.map((c: any) => [c.id, c]))
 
-      return data.map((d) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return data.map((d: any) => ({
         customerId: d.customerId,
-        customer: customerMap.get(d.customerId!),
+        customer: customerMap.get(d.customerId),
         totalAmount: d._sum.totalAmount || 0,
         finalAmount: d._sum.finalAmount || 0,
         taxAmount: d._sum.taxAmount || 0,
@@ -161,7 +164,8 @@ export class ReportService {
       orderBy: { productId: 'asc' },
     })
 
-    return inventory.map((i) => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    return inventory.map((i: any) => ({
       productId: i.productId,
       product: i.product,
       warehouse: i.warehouse,
@@ -214,19 +218,22 @@ export class ReportService {
     })
 
     return {
-      receivable: salesBills.map((b) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      receivable: salesBills.map((b: any) => ({
         customerId: b.customerId,
         totalAmount: b._sum.finalAmount || 0,
         paidAmount: b._sum.paidAmount || 0,
         unsettled: Number(b._sum.finalAmount || 0) - Number(b._sum.paidAmount || 0),
       })),
-      payable: purchaseBills.map((b) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      payable: purchaseBills.map((b: any) => ({
         supplierId: b.supplierId,
         totalAmount: b._sum.finalAmount || 0,
         paidAmount: b._sum.paidAmount || 0,
         unsettled: Number(b._sum.finalAmount || 0) - Number(b._sum.paidAmount || 0),
       })),
-      paymentSummary: payments.map((p) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      paymentSummary: payments.map((p: any) => ({
         type: p.paymentType,
         totalAmount: p._sum.totalAmount || 0,
         count: p._count,

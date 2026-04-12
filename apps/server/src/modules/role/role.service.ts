@@ -26,14 +26,16 @@ export class RoleService {
       prisma.role.count({ where }),
     ])
     return {
-      list: list.map((r) => ({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      list: list.map((r: any) => ({
         id: r.id,
         code: r.code,
         name: r.name,
         description: r.description,
         sortOrder: r.sortOrder,
         userCount: r._count.users,
-        permissions: r.permissions.map((rp) => rp.permission),
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        permissions: r.permissions.map((rp: any) => rp.permission),
       })),
       total,
       page,
@@ -52,7 +54,8 @@ export class RoleService {
     if (!role) throw new NotFoundException('角色不存在')
     return {
       ...role,
-      permissions: role.permissions.map((rp) => rp.permission),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      permissions: role.permissions.map((rp: any) => rp.permission),
     }
   }
 

@@ -459,7 +459,7 @@ async function handleSave() {
   try {
     const payload = buildPayload()
     if (isEdit.value && billId.value) {
-      await billApi.create(payload) // 暂用 create，后端需要 update 接口
+      await billApi.update(billId.value, payload)
     } else {
       await billApi.create(payload)
     }

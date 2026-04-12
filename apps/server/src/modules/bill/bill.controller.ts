@@ -4,6 +4,7 @@ import { BillService } from './bill.service'
 import { JwtAuthGuard } from '../auth/jwt-auth.guard'
 import { AuditLog } from '../../common/decorators/audit-log.decorator'
 import { CreateBillDto } from './dto/bill.dto'
+import { UpdateBillDto } from './dto/update-bill.dto'
 import { CancelBillDto } from './dto/cancel-bill.dto'
 
 @ApiTags('单据')
@@ -36,6 +37,13 @@ export class BillController {
   @ApiOperation({ summary: '创建单据' })
   create(@Body() dto: CreateBillDto, @Req() req: any) {
     return this.service.create(dto, req.user.id)
+  }
+
+  @Put(':id')
+  @AuditLog('bill', 'UPDATE')
+  @ApiOperation({ summary: '更新单据（仅草稿状态）' })
+  update(@Param('id') id: string, @Body() dto: UpdateBillDto, @Req() req: any) {
+    return this.service.update(Number(id), dto, req.user.id)
   }
 
   @Put(':id/submit')

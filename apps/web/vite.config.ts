@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': resolve(__dirname, 'src'),
+      '@dream-crm/shared': resolve(__dirname, '../../packages/shared/dist/index.js'),
     },
   },
   server: {

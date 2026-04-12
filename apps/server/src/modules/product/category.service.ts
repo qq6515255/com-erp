@@ -20,7 +20,8 @@ export class CategoryService {
       prisma.category.count({ where }),
     ])
     return {
-      list: list.map((c) => ({ ...c, productCount: c._count.products })),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      list: list.map((c: any) => ({ ...c, productCount: c._count.products })),
       total,
       page,
       pageSize,

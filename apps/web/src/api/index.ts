@@ -52,6 +52,7 @@ export const billApi = {
   stats: (params?: any) => request.get('/bills/stats', { params }),
   detail: (id: number) => request.get(`/bills/${id}`),
   create: (data: any) => request.post('/bills', data),
+  update: (id: number, data: any) => request.put(`/bills/${id}`, data),
   submit: (id: number) => request.put(`/bills/${id}/submit`),
   approve: (id: number) => request.put(`/bills/${id}/approve`),
   cancel: (id: number, reason?: string) => request.put(`/bills/${id}/cancel`, { reason }),

@@ -44,8 +44,9 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     })
 
-    const permissions = user.roles.flatMap((ur) =>
-      ur.role.permissions.map((rp) => rp.permission.code)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const permissions = user.roles.flatMap((ur: any) =>
+      ur.role.permissions.map((rp: any) => rp.permission.code)
     )
 
     return {
@@ -146,8 +147,9 @@ export class AuthService {
       throw new UnauthorizedException('用户不存在或已禁用')
     }
 
-    const permissions = user.roles.flatMap((ur) =>
-      ur.role.permissions.map((rp) => rp.permission.code)
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const permissions = user.roles.flatMap((ur: any) =>
+      ur.role.permissions.map((rp: any) => rp.permission.code)
     )
 
     return {
