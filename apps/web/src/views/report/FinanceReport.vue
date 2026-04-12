@@ -36,5 +36,5 @@ function handleExport() {
   })
   toast.success('导出成功')
 }
-onMounted(async () => { try { data.value = await reportApi.finance() } catch {} })
+onMounted(async () => { try { data.value = await reportApi.finance({}) } catch {} })
 </script>

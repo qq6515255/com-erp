@@ -56,13 +56,13 @@ const company = reactive({ name: '', phone: '', address: '' })
 const billNoRules = ref<any[]>([])
 const configs = ref<any[]>([])
 
-async function saveCompany() { try { await systemApi.updateCompany(company); toast.success('保存成功') } catch { toast.error('保存失败') } }
-async function saveConfig(config: any) { try { await systemApi.updateConfig(config.id, { value: config.value }); toast.success('已保存') } catch { toast.error('保存失败') } }
+async function saveCompany() { try { await systemApi.updateCompany(1, company); toast.success('保存成功') } catch { toast.error('保存失败') } }
+async function saveConfig(config: any) { try { await systemApi.upsertConfig(config.key, config.value, config.description); toast.success('已保存') } catch { toast.error('保存失败') } }
 
 onMounted(async () => {
   try {
     const [companyRes, rulesRes, configRes] = await Promise.all([
-      systemApi.company(), systemApi.billNoRules(), systemApi.configList()
+      systemApi.getCompany(), systemApi.getBillNoRules(), systemApi.getConfig()
     ])
     const c = companyRes; if (c) Object.assign(company, c)
     billNoRules.value = Array.isArray(rulesRes) ? rulesRes : rulesRes?.list || []

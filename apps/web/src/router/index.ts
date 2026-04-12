@@ -113,6 +113,16 @@ const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'bills/purchase-order/:id/edit',
+        name: 'PurchaseOrderEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: {
+          title: '编辑采购订单',
+          billType: 'PURCHASE_ORDER',
+          permission: 'purchase-order:create',
+        },
+      },
+      {
         path: 'bills/purchase-in',
         name: 'PurchaseInList',
         component: () => import('@/views/bill/PurchaseInList.vue'),
@@ -123,6 +133,12 @@ const staticRoutes: RouteRecordRaw[] = [
         name: 'PurchaseInCreate',
         component: () => import('@/views/bill/BillForm.vue'),
         meta: { title: '新建采购入仓', billType: 'PURCHASE_IN', permission: 'purchase-in:create' },
+      },
+      {
+        path: 'bills/purchase-in/:id/edit',
+        name: 'PurchaseInEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑采购入仓', billType: 'PURCHASE_IN', permission: 'purchase-in:create' },
       },
       {
         path: 'bills/sales-order',
@@ -137,6 +153,12 @@ const staticRoutes: RouteRecordRaw[] = [
         meta: { title: '新建销售订单', billType: 'SALES_ORDER', permission: 'sales-order:create' },
       },
       {
+        path: 'bills/sales-order/:id/edit',
+        name: 'SalesOrderEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑销售订单', billType: 'SALES_ORDER', permission: 'sales-order:create' },
+      },
+      {
         path: 'bills/quotation',
         name: 'QuotationList',
         component: () => import('@/views/bill/QuotationList.vue'),
@@ -147,6 +169,12 @@ const staticRoutes: RouteRecordRaw[] = [
         name: 'QuotationCreate',
         component: () => import('@/views/bill/BillForm.vue'),
         meta: { title: '新建报价单', billType: 'QUOTATION', permission: 'quotation:create' },
+      },
+      {
+        path: 'bills/quotation/:id/edit',
+        name: 'QuotationEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑报价单', billType: 'QUOTATION', permission: 'quotation:create' },
       },
       {
         path: 'bills/purchase-return',
@@ -160,6 +188,16 @@ const staticRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/bill/BillForm.vue'),
         meta: {
           title: '新建采购退货',
+          billType: 'PURCHASE_RETURN',
+          permission: 'purchase-return:create',
+        },
+      },
+      {
+        path: 'bills/purchase-return/:id/edit',
+        name: 'PurchaseReturnEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: {
+          title: '编辑采购退货',
           billType: 'PURCHASE_RETURN',
           permission: 'purchase-return:create',
         },
@@ -181,6 +219,16 @@ const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'bills/sales-return/:id/edit',
+        name: 'SalesReturnEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: {
+          title: '编辑销售退货',
+          billType: 'SALES_RETURN',
+          permission: 'sales-return:create',
+        },
+      },
+      {
         path: 'bills/stock-in',
         name: 'StockInList',
         component: () => import('@/views/bill/StockInList.vue'),
@@ -193,6 +241,12 @@ const staticRoutes: RouteRecordRaw[] = [
         meta: { title: '新建入仓单', billType: 'STOCK_IN', permission: 'stock-in:create' },
       },
       {
+        path: 'bills/stock-in/:id/edit',
+        name: 'StockInEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑入仓单', billType: 'STOCK_IN', permission: 'stock-in:create' },
+      },
+      {
         path: 'bills/stock-out',
         name: 'StockOutList',
         component: () => import('@/views/bill/StockOutList.vue'),
@@ -203,6 +257,12 @@ const staticRoutes: RouteRecordRaw[] = [
         name: 'StockOutCreate',
         component: () => import('@/views/bill/BillForm.vue'),
         meta: { title: '新建出仓单', billType: 'STOCK_OUT', permission: 'stock-out:create' },
+      },
+      {
+        path: 'bills/stock-out/:id/edit',
+        name: 'StockOutEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑出仓单', billType: 'STOCK_OUT', permission: 'stock-out:create' },
       },
       {
         path: 'bills/stock-surplus',
@@ -221,6 +281,16 @@ const staticRoutes: RouteRecordRaw[] = [
         },
       },
       {
+        path: 'bills/stock-surplus/:id/edit',
+        name: 'StockSurplusEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: {
+          title: '编辑报溢单',
+          billType: 'STOCK_SURPLUS',
+          permission: 'stock-surplus:create',
+        },
+      },
+      {
         path: 'bills/stock-loss',
         name: 'StockLossList',
         component: () => import('@/views/bill/StockLossList.vue'),
@@ -233,6 +303,12 @@ const staticRoutes: RouteRecordRaw[] = [
         meta: { title: '新建报损单', billType: 'STOCK_LOSS', permission: 'stock-loss:create' },
       },
       {
+        path: 'bills/stock-loss/:id/edit',
+        name: 'StockLossEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑报损单', billType: 'STOCK_LOSS', permission: 'stock-loss:create' },
+      },
+      {
         path: 'bills/assembly',
         name: 'AssemblyList',
         component: () => import('@/views/bill/AssemblyList.vue'),
@@ -243,6 +319,12 @@ const staticRoutes: RouteRecordRaw[] = [
         name: 'AssemblyCreate',
         component: () => import('@/views/bill/BillForm.vue'),
         meta: { title: '新建组装单', billType: 'ASSEMBLY', permission: 'assembly:create' },
+      },
+      {
+        path: 'bills/assembly/:id/edit',
+        name: 'AssemblyEdit',
+        component: () => import('@/views/bill/BillForm.vue'),
+        meta: { title: '编辑组装单', billType: 'ASSEMBLY', permission: 'assembly:create' },
       },
       // 财务
       {

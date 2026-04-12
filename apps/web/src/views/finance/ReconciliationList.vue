@@ -25,5 +25,5 @@ import { formatCurrency } from '@dream-crm/shared'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 const list = ref<any[]>([])
-onMounted(async () => { try { const data = await reconciliationApi.list(); list.value = Array.isArray(data) ? data : data?.list || [] } catch {} })
+onMounted(async () => { try { const data = await reconciliationApi.customerSummary({}); list.value = Array.isArray(data) ? data : data?.list || [] } catch {} })
 </script>

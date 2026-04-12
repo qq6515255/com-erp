@@ -6,14 +6,14 @@ export class InventoryService {
   async findAll(params: {
     warehouseId?: number
     keyword?: string
-    page?: number
-    pageSize?: number
+    page?: string | number
+    pageSize?: string | number
     lowStock?: boolean
   }) {
     const warehouseId = params.warehouseId ? Number(params.warehouseId) : undefined
     const lowStock = params.lowStock !== undefined ? String(params.lowStock) === 'true' : undefined
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 20
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const { keyword } = params
     const where: any = {}
     if (warehouseId) where.warehouseId = warehouseId
@@ -31,8 +31,8 @@ export class InventoryService {
     const [list, total] = await Promise.all([
       prisma.inventory.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           product: {
             select: {
@@ -52,12 +52,22 @@ export class InventoryService {
       prisma.inventory.count({ where }),
     ])
 
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
-  async getSummary(params: { keyword?: string; page?: number; pageSize?: number }) {
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 50
+  async getSummary(params: {
+    keyword?: string
+    page?: string | number
+    pageSize?: string | number
+  }) {
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 50
     const { keyword } = params
 
     // 按商品维度汇总库存（跨仓库）
@@ -87,8 +97,8 @@ export class InventoryService {
           },
         },
       },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
+      skip: (pageNum - 1) * pageSizeNum,
+      take: pageSizeNum,
       orderBy: { id: 'asc' },
     })
 
@@ -134,7 +144,13 @@ export class InventoryService {
       }
     })
 
-    return { list: summary, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list: summary,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
   async getTransactions(params: {
@@ -143,13 +159,13 @@ export class InventoryService {
     ioType?: string
     startDate?: string
     endDate?: string
-    page?: number
-    pageSize?: number
+    page?: string | number
+    pageSize?: string | number
   }) {
     const productId = params.productId ? Number(params.productId) : undefined
     const warehouseId = params.warehouseId ? Number(params.warehouseId) : undefined
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 20
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const { ioType, startDate, endDate } = params
     const where: any = {}
     if (productId) where.productId = productId
@@ -164,8 +180,8 @@ export class InventoryService {
     const [list, total] = await Promise.all([
       prisma.inventoryTransaction.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           product: { select: { id: true, name: true, code: true } },
           warehouse: { select: { id: true, name: true } },
@@ -176,12 +192,18 @@ export class InventoryService {
       prisma.inventoryTransaction.count({ where }),
     ])
 
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
-  async getAlerts(params: { status?: string; page?: number; pageSize?: number }) {
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 20
+  async getAlerts(params: { status?: string; page?: string | number; pageSize?: string | number }) {
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const { status = 'PENDING' } = params
     const where: any = {}
     if (status) where.status = status
@@ -189,8 +211,8 @@ export class InventoryService {
     const [list, total] = await Promise.all([
       prisma.inventoryAlert.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           product: { select: { id: true, name: true, code: true, spec: true } },
           warehouse: { select: { id: true, name: true } },
@@ -200,7 +222,13 @@ export class InventoryService {
       prisma.inventoryAlert.count({ where }),
     ])
 
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
   async findByProduct(productId: number) {

@@ -33,6 +33,7 @@ export const warehouseApi = {
   detail: (id: number) => request.get(`/warehouses/${id}`),
   create: (data: any) => request.post('/warehouses', data),
   update: (id: number, data: any) => request.put(`/warehouses/${id}`, data),
+  delete: (id: number) => request.delete(`/warehouses/${id}`),
 }
 
 // 库存 API

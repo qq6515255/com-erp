@@ -4,7 +4,9 @@ import { prisma } from '@dream-crm/database'
 @Injectable()
 export class PaymentService {
   async findAll(params: any) {
-    const { page = 1, pageSize = 20, paymentType, status, keyword } = params
+    const { paymentType, status, keyword } = params
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const where: any = {}
     if (paymentType) where.paymentType = paymentType
     if (status) where.status = status
@@ -14,8 +16,8 @@ export class PaymentService {
     const [list, total] = await Promise.all([
       prisma.payment.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           customer: { select: { id: true, name: true, code: true } },
           supplier: { select: { id: true, name: true, code: true } },
@@ -25,7 +27,13 @@ export class PaymentService {
       }),
       prisma.payment.count({ where }),
     ])
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
   async findById(id: number) {

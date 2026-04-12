@@ -3,8 +3,10 @@ import { prisma } from '@dream-crm/database'
 
 @Injectable()
 export class RoleService {
-  async findAll(params: { keyword?: string; page?: number; pageSize?: number }) {
-    const { keyword, page = 1, pageSize = 20 } = params
+  async findAll(params: { keyword?: string; page?: string | number; pageSize?: string | number }) {
+    const { keyword } = params
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const where: any = {}
     if (keyword) {
       where.OR = [
@@ -15,8 +17,8 @@ export class RoleService {
     const [list, total] = await Promise.all([
       prisma.role.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           permissions: { include: { permission: true } },
           _count: { select: { users: true } },
@@ -38,9 +40,9 @@ export class RoleService {
         permissions: r.permissions.map((rp: any) => rp.permission),
       })),
       total,
-      page,
-      pageSize,
-      totalPages: Math.ceil(total / pageSize),
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
     }
   }
 

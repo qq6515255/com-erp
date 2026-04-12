@@ -6,12 +6,12 @@ export class ProductService {
   async findAll(params: {
     keyword?: string
     categoryId?: number
-    page?: number
-    pageSize?: number
+    page?: string | number
+    pageSize?: string | number
     status?: boolean
   }) {
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 20
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const categoryId = params.categoryId ? Number(params.categoryId) : undefined
     const status = params.status !== undefined ? String(params.status) === 'true' : undefined
     const { keyword } = params
@@ -30,14 +30,20 @@ export class ProductService {
     const [list, total] = await Promise.all([
       prisma.product.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: { category: true, defaultUnit: true, prices: true },
         orderBy: { id: 'desc' },
       }),
       prisma.product.count({ where }),
     ])
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
   async findById(id: number) {

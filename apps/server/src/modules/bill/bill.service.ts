@@ -26,10 +26,12 @@ export class BillService {
     keyword?: string
     startDate?: string
     endDate?: string
-    page?: number
-    pageSize?: number
+    page?: string | number
+    pageSize?: string | number
   }) {
-    const { billType, status, keyword, startDate, endDate, page = 1, pageSize = 20 } = params
+    const { billType, status, keyword, startDate, endDate } = params
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const where: any = {}
     if (billType) where.billType = billType
     if (status) where.status = status
@@ -44,8 +46,8 @@ export class BillService {
     const [list, total] = await Promise.all([
       prisma.bill.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: {
           customer: { select: { id: true, name: true, code: true } },
           supplier: { select: { id: true, name: true, code: true } },
@@ -61,7 +63,13 @@ export class BillService {
       }),
       prisma.bill.count({ where }),
     ])
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
 
   async getStats(params: { billType?: string; startDate?: string; endDate?: string }) {

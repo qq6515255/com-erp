@@ -109,79 +109,103 @@
         </Button>
       </CardHeader>
       <CardContent>
-        <div class="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead class="w-8">#</TableHead>
-                <TableHead class="min-w-[200px]">商品</TableHead>
-                <TableHead class="min-w-[60px]">规格</TableHead>
-                <TableHead class="w-24 text-right">数量</TableHead>
-                <TableHead class="w-24">单位</TableHead>
-                <TableHead class="w-28 text-right">单价</TableHead>
-                <TableHead class="w-28 text-right">金额</TableHead>
-                <TableHead class="w-24 text-right">税率%</TableHead>
-                <TableHead class="w-28 text-right">税额</TableHead>
-                <TableHead class="w-16 text-center">操作</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              <TableRow v-for="(item, idx) in form.items" :key="idx">
-                <TableCell class="text-muted-foreground">{{ idx + 1 }}</TableCell>
-                <TableCell>
-                  <Select v-model="item.productId" @update:model-value="onProductChange(item)">
-                    <SelectTrigger class="h-8 text-xs">
-                      <SelectValue placeholder="选择商品" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">
-                        {{ p.code }} - {{ p.name }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell class="text-muted-foreground">{{ getProductSpec(item.productId) }}</TableCell>
-                <TableCell>
-                  <Input v-model.number="item.qty" type="number" min="0" step="0.01"
-                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
-                </TableCell>
-                <TableCell>
-                  <Select v-model="item.unitId">
-                    <SelectTrigger class="h-8 text-xs">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">
-                        {{ u.shortName || u.name }}
-                      </SelectItem>
-                    </SelectContent>
-                  </Select>
-                </TableCell>
-                <TableCell>
-                  <Input v-model.number="item.price" type="number" min="0" step="0.01"
-                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
-                </TableCell>
-                <TableCell class="text-right font-mono">{{ formatCurrency(item.amount) }}</TableCell>
-                <TableCell>
-                  <Input v-model.number="item.taxRate" type="number" min="0" max="100" step="0.01"
-                    class="h-8 text-right text-xs" @input="calcItemAmount(item)" />
-                </TableCell>
-                <TableCell class="text-right font-mono">{{ formatCurrency(item.taxAmount || 0) }}</TableCell>
-                <TableCell class="text-center">
-                  <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive h-7 text-xs"
-                    @click="removeItem(idx)">
-                    删除
-                  </Button>
-                </TableCell>
-              </TableRow>
-              <TableRow v-if="form.items.length === 0">
-                <TableCell colspan="10" class="h-24 text-center text-muted-foreground">
-                  暂无明细，请点击"添加商品"
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        </div>
+        <vxe-table
+          ref="tableRef"
+          :data="form.items"
+          :edit-config="{ trigger: 'click', mode: 'cell' }"
+          :keyboard-config="{ editMethod: handleKeyboardEdit }"
+          show-overflow
+          border
+          stripe
+          height="auto"
+          empty-text="暂无明细，请点击「添加商品」"
+        >
+          <vxe-column type="seq" title="#" width="50" align="center" />
+          <vxe-column field="productId" title="商品" min-width="200" :edit-render="productEditRender">
+            <template #edit="{ row }">
+              <Select v-model="row.productId" @update:model-value="onProductChange(row)">
+                <SelectTrigger class="h-8 text-xs">
+                  <SelectValue placeholder="选择商品" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">
+                    {{ p.code }} - {{ p.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </template>
+            <template #default="{ row }">
+              {{ getProductName(row.productId) }}
+            </template>
+          </vxe-column>
+          <vxe-column field="spec" title="规格" width="100">
+            <template #default="{ row }">
+              <span class="text-muted-foreground">{{ getProductSpec(row.productId) }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column field="qty" title="数量" width="100" align="right" :edit-render="qtyEditRender">
+            <template #edit="{ row }">
+              <Input v-model.number="row.qty" type="number" min="0" step="0.01"
+                class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
+            </template>
+            <template #default="{ row }">
+              <span class="font-mono">{{ row.qty }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column field="unitId" title="单位" width="100" :edit-render="unitEditRender">
+            <template #edit="{ row }">
+              <Select v-model="row.unitId">
+                <SelectTrigger class="h-8 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">
+                    {{ u.shortName || u.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </template>
+            <template #default="{ row }">
+              {{ getUnitName(row.unitId) }}
+            </template>
+          </vxe-column>
+          <vxe-column field="price" title="单价" width="120" align="right" :edit-render="priceEditRender">
+            <template #edit="{ row }">
+              <Input v-model.number="row.price" type="number" min="0" step="0.01"
+                class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
+            </template>
+            <template #default="{ row }">
+              <span class="font-mono">{{ formatCurrency(row.price) }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column field="amount" title="金额" width="120" align="right">
+            <template #default="{ row }">
+              <span class="font-mono">{{ formatCurrency(row.amount) }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column field="taxRate" title="税率%" width="90" align="right" :edit-render="taxRateEditRender">
+            <template #edit="{ row }">
+              <Input v-model.number="row.taxRate" type="number" min="0" max="100" step="0.01"
+                class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
+            </template>
+            <template #default="{ row }">
+              <span class="font-mono">{{ row.taxRate }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column field="taxAmount" title="税额" width="100" align="right">
+            <template #default="{ row }">
+              <span class="font-mono">{{ formatCurrency(row.taxAmount || 0) }}</span>
+            </template>
+          </vxe-column>
+          <vxe-column title="操作" width="70" align="center" fixed="right">
+            <template #default="{ $rowIndex }">
+              <Button variant="ghost" size="sm" class="text-destructive hover:text-destructive h-7 text-xs"
+                @click="removeItem($rowIndex)">
+                <Trash2 class="h-4 w-4" />
+              </Button>
+            </template>
+          </vxe-column>
+        </vxe-table>
 
         <!-- 合计栏 -->
         <div class="flex justify-end pt-4 border-t mt-4">
@@ -255,14 +279,16 @@ import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import {
   AlertDialog, AlertDialogAction, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 
 // lucide 图标
-import { ArrowLeft, Plus, Loader2 } from 'lucide-vue-next'
+import { ArrowLeft, Plus, Loader2, Trash2 } from 'lucide-vue-next'
+
+// vxe-table 类型
+import type { VxeTableInstance } from 'vxe-table'
 
 const route = useRoute()
 const router = useRouter()
@@ -292,6 +318,21 @@ const customerOptions = ref<any[]>([])
 const supplierOptions = ref<any[]>([])
 const warehouseOptions = ref<any[]>([])
 const unitOptions = ref<any[]>([])
+
+// vxe-table 引用
+const tableRef = ref<VxeTableInstance | null>(null)
+
+// vxe-table 编辑渲染配置 - 使用自定义模板实现编辑
+const productEditRender = { name: '$select' }
+const qtyEditRender = { name: '$input' }
+const unitEditRender = { name: '$select' }
+const priceEditRender = { name: '$input' }
+const taxRateEditRender = { name: '$input' }
+
+// 键盘编辑处理 - 支持 Tab/Enter 切换单元格
+function handleKeyboardEdit({ row, column, $table }: any) {
+  $table.setEditCell(row, column)
+}
 
 // 表单数据
 const saving = ref(false)
@@ -371,6 +412,16 @@ function onProductChange(item: BillFormItem) {
 function getProductSpec(productId: string): string {
   const p = productOptions.value.find(p => String(p.id) === productId)
   return p?.spec || ''
+}
+
+function getProductName(productId: string): string {
+  const p = productOptions.value.find(p => String(p.id) === productId)
+  return p ? `${p.code} - ${p.name}` : ''
+}
+
+function getUnitName(unitId: string): string {
+  const u = unitOptions.value.find(u => String(u.id) === unitId)
+  return u ? (u.shortName || u.name) : ''
 }
 
 // 计算行金额

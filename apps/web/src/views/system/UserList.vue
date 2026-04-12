@@ -73,7 +73,7 @@ const form = reactive({ username: '', realName: '', password: '', roleId: '' })
 function resetForm() { Object.assign(form, { username: '', realName: '', password: '', roleId: '' }); editingId.value = null }
 function editItem(item: any) { editingId.value = item.id; Object.assign(form, { username: item.username, realName: item.realName || '', password: '', roleId: item.roleId?.toString() || '' }); showForm.value = true }
 async function handleSave() { try { const payload = { ...form }; if (editingId.value) { delete (payload as any).password; await userApi.update(editingId.value, payload) } else { await userApi.create(payload) }; showForm.value = false; resetForm(); table.load(); toast.success('保存成功') } catch { toast.error('保存失败') } }
-async function handleResetPassword(item: any) { try { await userApi.resetPassword(item.id); toast.success('密码已重置') } catch { toast.error('重置失败') } }
+async function handleResetPassword(item: any) { try { await userApi.resetPassword(item.id, '123456'); toast.success('密码已重置为 123456') } catch { toast.error('重置失败') } }
 async function confirmDelete() { if (!deletingItem.value) return; try { await userApi.delete(deletingItem.value.id); table.load(); toast.success('删除成功') } catch { toast.error('删除失败') } finally { deleteDialogOpen.value = false; deletingItem.value = null } }
 onMounted(async () => { table.load(); try { const data = await roleApi.list(); roles.value = data?.list || (Array.isArray(data) ? data : []) } catch {} })
 </script>

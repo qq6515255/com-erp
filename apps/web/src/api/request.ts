@@ -1,8 +1,9 @@
-import axios from 'axios'
+import axios, { type AxiosRequestConfig } from 'axios'
 import type { ApiResponse } from '@dream-crm/shared'
 import router from '@/router'
 
-const request = axios.create({
+// 创建 axios 实例
+const axiosInstance = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   timeout: 15000,
 })
@@ -21,7 +22,7 @@ function onTokenRefreshed(newToken: string) {
 }
 
 // 请求拦截器
-request.interceptors.request.use((config) => {
+axiosInstance.interceptors.request.use((config) => {
   const token = localStorage.getItem('accessToken')
   if (token) {
     config.headers.Authorization = `Bearer ${token}`
@@ -30,12 +31,12 @@ request.interceptors.request.use((config) => {
 })
 
 // 响应拦截器 — 直接解包到业务数据层
-request.interceptors.response.use(
+axiosInstance.interceptors.response.use(
   (response) => {
     const res = response.data as ApiResponse
     // 成功响应：直接返回 data 字段（业务数据）
     if (res.code === 0) {
-      return res.data
+      return res.data as any
     }
     // 业务错误（code !== 0）：统一处理
     const errorMsg = res.message || '请求失败'
@@ -56,7 +57,7 @@ request.interceptors.response.use(
           return new Promise((resolve) => {
             subscribeTokenRefresh((newToken: string) => {
               originalRequest.headers.Authorization = `Bearer ${newToken}`
-              resolve(request(originalRequest))
+              resolve(axiosInstance(originalRequest))
             })
           })
         }
@@ -82,7 +83,7 @@ request.interceptors.response.use(
           onTokenRefreshed(newAccessToken)
           isRefreshing = false
 
-          return request(originalRequest)
+          return axiosInstance(originalRequest)
         } catch {
           isRefreshing = false
           refreshSubscribers = []
@@ -108,5 +109,20 @@ request.interceptors.response.use(
     return Promise.reject(new Error(message))
   }
 )
+
+// 封装请求方法，返回类型为 Promise<T>（业务数据，已解包）
+interface Request {
+  get<T = any>(url: string, config?: AxiosRequestConfig): Promise<T>
+  post<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>
+  put<T = any>(url: string, data?: any, config?: AxiosRequestConfig): Promise<T>
+  delete<T = any>(url: string, config?: AxiosRequestConfig): Promise<T>
+}
+
+const request: Request = {
+  get: (url, config) => axiosInstance.get(url, config),
+  post: (url, data, config) => axiosInstance.post(url, data, config),
+  put: (url, data, config) => axiosInstance.put(url, data, config),
+  delete: (url, config) => axiosInstance.delete(url, config),
+}
 
 export default request

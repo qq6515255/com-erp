@@ -2,22 +2,31 @@ import { Injectable } from '@nestjs/common'
 import { prisma } from '@dream-crm/database'
 @Injectable()
 export class NotificationService {
-  async findByUser(userId: number, params: { isRead?: boolean; page?: number; pageSize?: number }) {
+  async findByUser(
+    userId: number,
+    params: { isRead?: boolean; page?: string | number; pageSize?: string | number }
+  ) {
     const isRead = params.isRead !== undefined ? String(params.isRead) === 'true' : undefined
-    const page = Number(params.page) || 1
-    const pageSize = Number(params.pageSize) || 20
+    const pageNum = Number(params.page) || 1
+    const pageSizeNum = Number(params.pageSize) || 20
     const where: any = { userId }
     if (isRead !== undefined) where.isRead = isRead
     const [list, total] = await Promise.all([
       prisma.notification.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         orderBy: { id: 'desc' },
       }),
       prisma.notification.count({ where }),
     ])
-    return { list, total, page, pageSize, totalPages: Math.ceil(total / pageSize) }
+    return {
+      list,
+      total,
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
+    }
   }
   async markRead(id: number, _userId: number) {
     return prisma.notification.update({ where: { id }, data: { isRead: true, readAt: new Date() } })

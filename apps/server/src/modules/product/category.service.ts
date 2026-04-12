@@ -3,8 +3,10 @@ import { prisma } from '@dream-crm/database'
 
 @Injectable()
 export class CategoryService {
-  async findAll(params?: { keyword?: string; page?: number; pageSize?: number }) {
+  async findAll(params?: { keyword?: string; page?: string | number; pageSize?: string | number }) {
     const { keyword, page = 1, pageSize = 50 } = params || {}
+    const pageNum = Number(page) || 1
+    const pageSizeNum = Number(pageSize) || 50
     const where: any = {}
     if (keyword) {
       where.name = { contains: keyword, mode: 'insensitive' }
@@ -12,8 +14,8 @@ export class CategoryService {
     const [list, total] = await Promise.all([
       prisma.category.findMany({
         where,
-        skip: (page - 1) * pageSize,
-        take: pageSize,
+        skip: (pageNum - 1) * pageSizeNum,
+        take: pageSizeNum,
         include: { _count: { select: { products: true } } },
         orderBy: { sortOrder: 'asc' },
       }),
@@ -23,9 +25,9 @@ export class CategoryService {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       list: list.map((c: any) => ({ ...c, productCount: c._count.products })),
       total,
-      page,
-      pageSize,
-      totalPages: Math.ceil(total / pageSize),
+      page: pageNum,
+      pageSize: pageSizeNum,
+      totalPages: Math.ceil(total / pageSizeNum),
     }
   }
 

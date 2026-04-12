@@ -42,5 +42,5 @@ function handleExport() {
   exportToFile({ filename: '销售报表', columns: exportColumns.salesReport, data: reportData.value })
   toast.success('导出成功')
 }
-onMounted(async () => { try { const data = await reportApi.sales(); reportData.value = Array.isArray(data) ? data : data?.list || []; summary.value = data?.summary || {} } catch {} })
+onMounted(async () => { try { const data = await reportApi.sales({}); reportData.value = Array.isArray(data) ? data : data?.list || []; summary.value = data?.summary || {} } catch {} })
 </script>

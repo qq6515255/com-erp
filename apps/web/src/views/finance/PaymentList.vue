@@ -93,7 +93,7 @@ const statusLabel = (s: string) => statusLabels[s] || s
 function resetForm() { Object.assign(form, { paymentType: 'PAYMENT_IN', billDate: new Date().toISOString().split('T')[0], totalAmount: 0, paymentMode: 'CASH', customerId: undefined, supplierId: undefined, notes: '', items: [{ thisAmount: 0 }] }) }
 function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
 async function handleSave() { try { const payload = { ...form, items: [{ thisAmount: form.totalAmount }] }; await paymentApi.create(payload); showForm.value = false; resetForm(); table.load(); toast.success('创建成功') } catch { toast.error('创建失败') } }
-function handleConfirm(item: any) { actionTitle.value = '确认'; actionDesc.value = `确定确认收付款 ${item.paymentNo}？`; actionBtn.value = '确认'; pendingAction.value = async () => { await paymentApi.confirm(item.id); toast.success('确认成功'); table.load() }; actionDialogOpen.value = true }
+function handleConfirm(item: any) { actionTitle.value = '确认'; actionDesc.value = `确定确认收付款 ${item.paymentNo}？`; actionBtn.value = '确认'; pendingAction.value = async () => { await paymentApi.confirm(item.id, item.userId || 1); toast.success('确认成功'); table.load() }; actionDialogOpen.value = true }
 function handleCancelPayment(item: any) { actionTitle.value = '作废'; actionDesc.value = `确定作废收付款 ${item.paymentNo}？`; actionBtn.value = '作废'; pendingAction.value = async () => { await paymentApi.cancel(item.id); toast.success('已作废'); table.load() }; actionDialogOpen.value = true }
 async function confirmAction() { if (pendingAction.value) { try { await pendingAction.value() } catch { toast.error('操作失败') }; pendingAction.value = null }; actionDialogOpen.value = false }
 function handleExport() {

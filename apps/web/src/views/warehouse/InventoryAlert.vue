@@ -30,11 +30,16 @@ import { inventoryApi } from '@/api'
 import { toast } from 'vue-sonner'
 import { Button } from '@/components/ui/button'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AlertTriangle, Loader2 } from 'lucide-vue-next'
+import { AlertTriangle, Loader2, Download } from 'lucide-vue-next'
+import { exportToFile, exportColumns } from '@/composables/useExport'
 
 const alerts = ref<any[]>([])
 const checking = ref(false)
 async function loadAlerts() { try { const res = await inventoryApi.alerts(); alerts.value = res?.list || (Array.isArray(res) ? res : []) } catch {} }
-async function handleCheck() { checking.value = true; try { await inventoryApi.check(); toast.success('预警检查完成'); loadAlerts() } catch { toast.error('检查失败') } finally { checking.value = false } }
+async function handleCheck() { checking.value = true; try { await inventoryApi.checkAlerts(); toast.success('预警检查完成'); loadAlerts() } catch { toast.error('检查失败') } finally { checking.value = false } }
+function handleExport() {
+  exportToFile({ filename: '库存预警', columns: exportColumns.inventory, data: alerts.value })
+  toast.success('导出成功')
+}
 onMounted(() => loadAlerts())
 </script>

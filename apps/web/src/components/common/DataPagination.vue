@@ -100,7 +100,7 @@ function getVisiblePages(): (number | 'ellipsis')[] {
     <span v-if="showTotal" class="text-muted-foreground">
       共 {{ total }} 条
     </span>
-    <Pagination :page="page" :total="totalPages" :sibling-count="1"
+    <Pagination :page="page" :total="totalPages" :items-per-page="pageSize" :sibling-count="1"
       @update:page="handlePageClick">
       <PaginationContent>
         <PaginationPrevious @click="handlePrevious"

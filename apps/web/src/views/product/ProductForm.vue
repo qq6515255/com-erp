@@ -45,7 +45,7 @@
             </div>
             <div class="space-y-2">
               <Label for="categoryId">分类</Label>
-              <Select v-model="form.categoryId" @update:model-value="(v: string) => form.categoryId = v ? Number(v) : undefined">
+              <Select v-model="form.categoryId" @update:model-value="(v: any) => form.categoryId = v ? Number(v) : undefined">
                 <SelectTrigger><SelectValue placeholder="请选择分类" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem v-for="c in categoryOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</SelectItem>
@@ -57,7 +57,7 @@
           <div class="grid grid-cols-2 gap-4">
             <div class="space-y-2">
               <Label for="defaultUnitId">默认单位</Label>
-              <Select v-model="form.defaultUnitId" @update:model-value="(v: string) => form.defaultUnitId = v ? Number(v) : undefined">
+              <Select v-model="form.defaultUnitId" @update:model-value="(v: any) => form.defaultUnitId = v ? Number(v) : undefined">
                 <SelectTrigger><SelectValue placeholder="请选择单位" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">{{ u.name }}</SelectItem>
@@ -66,7 +66,7 @@
             </div>
             <div class="space-y-2">
               <Label for="purchaseUnitId">采购单位</Label>
-              <Select v-model="form.purchaseUnitId" @update:model-value="(v: string) => form.purchaseUnitId = v ? Number(v) : undefined">
+              <Select v-model="form.purchaseUnitId" @update:model-value="(v: any) => form.purchaseUnitId = v ? Number(v) : undefined">
                 <SelectTrigger><SelectValue placeholder="请选择单位" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">{{ u.name }}</SelectItem>

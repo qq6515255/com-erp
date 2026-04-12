@@ -24,7 +24,6 @@
 import { onMounted } from 'vue'
 import { useTable } from '@/composables'
 import { auditLogApi } from '@/api'
-import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import DataPagination from '@/components/common/DataPagination.vue'
