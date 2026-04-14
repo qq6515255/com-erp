@@ -1,6 +1,15 @@
-import { IsString, IsOptional, IsNumber, IsBoolean, MaxLength } from 'class-validator'
+import { IsString, IsOptional, IsNumber, IsBoolean, MaxLength, IsEnum, Min } from 'class-validator'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
+
+// 价格类型枚举 - 与 Prisma schema 保持一致
+export enum PriceType {
+  RETAIL = 'RETAIL',
+  WHOLESALE = 'WHOLESALE',
+  MEMBER = 'MEMBER',
+  VIP = 'VIP',
+  CUSTOM = 'CUSTOM',
+}
 
 export class CreateProductDto {
   @ApiProperty({ description: '商品编码' })
@@ -144,4 +153,51 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   notes?: string
+}
+
+// 创建商品价格 DTO
+export class CreateProductPriceDto {
+  @ApiProperty({ description: '价格类型', enum: PriceType })
+  @IsEnum(PriceType)
+  priceType: PriceType
+
+  @ApiProperty({ description: '价格' })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  price: number
+
+  @ApiPropertyOptional({ description: '最低起订量', default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  minQuantity?: number
+
+  @ApiPropertyOptional({ description: '是否启用', default: true })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean
+}
+
+// 更新商品价格 DTO
+export class UpdateProductPriceDto {
+  @ApiPropertyOptional({ description: '价格' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  price?: number
+
+  @ApiPropertyOptional({ description: '最低起订量' })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(1)
+  minQuantity?: number
+
+  @ApiPropertyOptional({ description: '是否启用' })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean
 }

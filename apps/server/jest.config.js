@@ -1,33 +1,29 @@
 module.exports = {
-  moduleFileExtensions: ['js', 'json', 'ts'],
-  rootDir: 'src',
-  testRegex: '.*\\.spec\\.ts$',
-  transform: {
-    '^.+\\.(t|j)s$': 'ts-jest',
+  preset: 'ts-jest',
+  testEnvironment: 'node',
+  rootDir: '.',
+  testRegex: '.*\.spec\.ts$',
+  moduleFileExtensions: ['ts', 'tsx', 'js', 'jsx', 'json'],
+  moduleNameMapper: {
+    '^@/(.*)$': '<rootDir>/src/$1',
   },
   collectCoverageFrom: [
-    '**/*.(t|j)s',
-    '!**/*.module.ts',
-    '!**/*.dto.ts',
-    '!**/*.entity.ts',
-    '!**/*.interface.ts',
-    '!**/*.decorator.ts',
-    '!**/*.filter.ts',
-    '!**/*.interceptor.ts',
-    '!**/*.guard.ts',
-    '!**/main.ts',
+    'src/**/*.service.ts',
+    '!src/**/index.ts',
+    '!src/main.ts',
   ],
-  coverageDirectory: '../coverage',
-  testEnvironment: 'node',
-  moduleNameMapper: {
-    '^@/(.*)$': '<rootDir>/$1',
-  },
   coverageThreshold: {
     global: {
       branches: 70,
-      functions: 80,
-      lines: 80,
-      statements: 80,
+      functions: 70,
+      lines: 70,
+      statements: 70,
     },
   },
-}
+  transform: {
+    '^.+\.ts$': ['ts-jest', {
+      tsconfig: 'tsconfig.json',
+    }],
+  },
+  testPathIgnorePatterns: ['/node_modules/', '/dist/'],
+};

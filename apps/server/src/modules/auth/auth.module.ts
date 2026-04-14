@@ -6,10 +6,12 @@ import { AuthService } from './auth.service'
 import { AuthController } from './auth.controller'
 import { JwtStrategy } from './jwt.strategy'
 import { UserModule } from '../user/user.module'
+import { CacheModule } from '../../common/cache'
 
 @Module({
   imports: [
     UserModule,
+    CacheModule,
     PassportModule.register({ defaultStrategy: 'jwt' }),
     JwtModule.registerAsync({
       imports: [ConfigModule],
