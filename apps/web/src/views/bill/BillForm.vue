@@ -79,6 +79,21 @@
             </Select>
           </div>
 
+          <!-- 价格类型（仅销售类单据显示） -->
+          <div v-if="showCustomer" class="space-y-2">
+            <Label>价格类型</Label>
+            <Select v-model="form.priceType">
+              <SelectTrigger>
+                <SelectValue placeholder="请选择价格类型" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="pt in priceTypeOptions" :key="pt.value" :value="pt.value">
+                  {{ pt.label }}
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           <!-- 交货日期 -->
           <div v-if="showDelivery" class="space-y-2">
             <Label>交货日期</Label>
@@ -104,9 +119,11 @@
     <Card>
       <CardHeader class="flex flex-row items-center justify-between">
         <CardTitle>商品明细</CardTitle>
-        <Button size="sm" @click="addItem">
-          <Plus class="mr-1 h-4 w-4" />添加商品
-        </Button>
+        <div class="flex items-center gap-2">
+          <Button size="sm" @click="addItem">
+            <Plus class="mr-1 h-4 w-4" />添加商品
+          </Button>
+        </div>
       </CardHeader>
       <CardContent>
         <vxe-table
@@ -121,18 +138,14 @@
           empty-text="暂无明细，请点击「添加商品」"
         >
           <vxe-column type="seq" title="#" width="50" align="center" />
-          <vxe-column field="productId" title="商品" min-width="200" :edit-render="productEditRender">
+          <vxe-column field="productId" title="商品" min-width="200">
             <template #edit="{ row }">
-              <Select v-model="row.productId" @update:model-value="onProductChange(row)">
-                <SelectTrigger class="h-8 text-xs">
-                  <SelectValue placeholder="选择商品" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">
-                    {{ p.code }} - {{ p.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <ProductSelector
+                v-model="row.productId"
+                :products="productOptions"
+                :price-type="form.priceType as any"
+                @change="onProductChange(row, $event)"
+              />
             </template>
             <template #default="{ row }">
               {{ getProductName(row.productId) }}
@@ -143,7 +156,7 @@
               <span class="text-muted-foreground">{{ getProductSpec(row.productId) }}</span>
             </template>
           </vxe-column>
-          <vxe-column field="qty" title="数量" width="100" align="right" :edit-render="qtyEditRender">
+          <vxe-column field="qty" title="数量" width="100" align="right">
             <template #edit="{ row }">
               <Input v-model.number="row.qty" type="number" min="0" step="0.01"
                 class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
@@ -152,24 +165,22 @@
               <span class="font-mono">{{ row.qty }}</span>
             </template>
           </vxe-column>
-          <vxe-column field="unitId" title="单位" width="100" :edit-render="unitEditRender">
+          <vxe-column field="unitId" title="单位" width="100">
             <template #edit="{ row }">
-              <Select v-model="row.unitId">
-                <SelectTrigger class="h-8 text-xs">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">
-                    {{ u.shortName || u.name }}
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+              <UnitSelector
+                v-model="row.unitId"
+                :units="unitOptions"
+                :allow-custom="true"
+                :show-save-option="true"
+                @change="onUnitChange(row, $event)"
+                @create="onUnitCreate"
+              />
             </template>
             <template #default="{ row }">
               {{ getUnitName(row.unitId) }}
             </template>
           </vxe-column>
-          <vxe-column field="price" title="单价" width="120" align="right" :edit-render="priceEditRender">
+          <vxe-column field="price" title="单价" width="120" align="right">
             <template #edit="{ row }">
               <Input v-model.number="row.price" type="number" min="0" step="0.01"
                 class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
@@ -183,7 +194,7 @@
               <span class="font-mono">{{ formatCurrency(row.amount) }}</span>
             </template>
           </vxe-column>
-          <vxe-column field="taxRate" title="税率%" width="90" align="right" :edit-render="taxRateEditRender">
+          <vxe-column field="taxRate" title="税率%" width="90" align="right">
             <template #edit="{ row }">
               <Input v-model.number="row.taxRate" type="number" min="0" max="100" step="0.01"
                 class="h-8 text-right text-xs" @input="calcItemAmount(row)" />
@@ -237,6 +248,57 @@
       </CardContent>
     </Card>
 
+    <!-- 关联单据卡片（仅编辑模式显示） -->
+    <Card v-if="isEdit">
+      <CardHeader>
+        <CardTitle>关联单据</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <div v-if="loadingReferences" class="text-center py-4 text-muted-foreground">
+          加载中...
+        </div>
+        <div v-else-if="!references.length && !referencedBy.length" class="text-center py-4 text-muted-foreground">
+          暂无关联单据
+        </div>
+        <div v-else class="space-y-4">
+          <!-- 引用的单据 -->
+          <div v-if="references.length">
+            <div class="text-sm text-muted-foreground mb-2">引用的单据</div>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                v-for="ref in references"
+                :key="ref.id"
+                variant="outline"
+                size="sm"
+                class="cursor-pointer"
+                @click="navigateToBill(ref.bill)"
+              >
+                {{ BILL_TYPE_LABEL[ref.bill.billType as keyof typeof BILL_TYPE_LABEL] || ref.bill.billType }}
+                {{ ref.bill.billNo }}
+              </Button>
+            </div>
+          </div>
+          <!-- 被引用的单据 -->
+          <div v-if="referencedBy.length">
+            <div class="text-sm text-muted-foreground mb-2">被以下单据引用</div>
+            <div class="flex flex-wrap gap-2">
+              <Button
+                v-for="ref in referencedBy"
+                :key="ref.id"
+                variant="outline"
+                size="sm"
+                class="cursor-pointer"
+                @click="navigateToBill(ref.bill)"
+              >
+                {{ BILL_TYPE_LABEL[ref.bill.billType as keyof typeof BILL_TYPE_LABEL] || ref.bill.billType }}
+                {{ ref.bill.billNo }}
+              </Button>
+            </div>
+          </div>
+        </div>
+      </CardContent>
+    </Card>
+
     <!-- 验证错误提示 AlertDialog -->
     <AlertDialog :open="validationDialogOpen" @update:open="validationDialogOpen = $event">
       <AlertDialogContent>
@@ -266,11 +328,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, onUnmounted, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { billApi, productApi, customerApi, supplierApi, warehouseApi } from '@/api'
+import { billApi, productApi, customerApi, supplierApi, warehouseApi, unitApi } from '@/api'
 import { BillType, BILL_TYPE_LABEL, formatCurrency } from '@dream-crm/shared'
 import { toast } from 'vue-sonner'
+import { useHotkey } from '@/composables/useHotkey'
+
+// 价格类型选项
+const priceTypeOptions = [
+  { value: 'RETAIL', label: '零售价' },
+  { value: 'WHOLESALE', label: '批发价' },
+  { value: 'MEMBER', label: '会员价' },
+  { value: 'VIP', label: 'VIP价' },
+]
 
 // shadcn-vue 组件
 import { Button } from '@/components/ui/button'
@@ -287,6 +358,10 @@ import {
 // lucide 图标
 import { ArrowLeft, Plus, Loader2, Trash2 } from 'lucide-vue-next'
 
+// 单据相关组件
+import ProductSelector from '@/components/bill/ProductSelector.vue'
+import UnitSelector from '@/components/bill/UnitSelector.vue'
+
 // vxe-table 类型
 import type { VxeTableInstance } from 'vxe-table'
 
@@ -298,6 +373,64 @@ const billType = computed(() => (route.meta.billType as string) || 'DELIVERY')
 const billId = computed(() => route.params.id ? Number(route.params.id) : undefined)
 const isEdit = computed(() => !!billId.value)
 const billTypeLabel = computed(() => (BILL_TYPE_LABEL as any)[billType.value] || '单据')
+
+// 自动保存相关
+const autoSaveKey = computed(() => `bill_draft_${billType.value}_${billId.value || 'new'}`)
+const autoSaveEnabled = ref(true)
+let autoSaveTimer: ReturnType<typeof setInterval> | null = null
+
+// 保存草稿到 localStorage
+function saveDraftToLocal() {
+  if (!autoSaveEnabled.value) return
+  try {
+    const draft = {
+      form: { ...form },
+      savedAt: new Date().toISOString(),
+    }
+    localStorage.setItem(autoSaveKey.value, JSON.stringify(draft))
+  } catch {
+    // localStorage 不可用时静默失败
+  }
+}
+
+// 从 localStorage 恢复草稿
+function restoreDraftFromLocal() {
+  try {
+    const saved = localStorage.getItem(autoSaveKey.value)
+    if (saved) {
+      const draft = JSON.parse(saved)
+      if (draft.form) {
+        Object.assign(form, draft.form)
+        toast.success('已恢复上次未保存的草稿')
+        return true
+      }
+    }
+  } catch {
+    // localStorage 不可用时静默失败
+  }
+  return false
+}
+
+// 清除本地草稿
+function clearLocalDraft() {
+  localStorage.removeItem(autoSaveKey.value)
+}
+
+// 启动自动保存定时器（30秒间隔）
+function startAutoSave() {
+  if (autoSaveTimer) clearInterval(autoSaveTimer)
+  autoSaveTimer = setInterval(() => {
+    saveDraftToLocal()
+  }, 30000) // 30秒
+}
+
+// 停止自动保存
+function stopAutoSave() {
+  if (autoSaveTimer) {
+    clearInterval(autoSaveTimer)
+    autoSaveTimer = null
+  }
+}
 
 // 根据单据类型决定显示哪些字段
 const showCustomer = computed(() => [
@@ -322,13 +455,6 @@ const unitOptions = ref<any[]>([])
 // vxe-table 引用
 const tableRef = ref<VxeTableInstance | null>(null)
 
-// vxe-table 编辑渲染配置 - 使用自定义模板实现编辑
-const productEditRender = { name: '$select' }
-const qtyEditRender = { name: '$input' }
-const unitEditRender = { name: '$select' }
-const priceEditRender = { name: '$input' }
-const taxRateEditRender = { name: '$input' }
-
 // 键盘编辑处理 - 支持 Tab/Enter 切换单元格
 function handleKeyboardEdit({ row, column, $table }: any) {
   $table.setEditCell(row, column)
@@ -349,6 +475,7 @@ const form = reactive({
   customerId: undefined as string | undefined,
   supplierId: undefined as string | undefined,
   warehouseId: undefined as string | undefined,
+  priceType: 'RETAIL' as string, // 价格类型，默认零售价
   deliveryDate: undefined as string | undefined,
   deliveryMethod: undefined as string | undefined,
   handler: undefined as string | undefined,
@@ -387,25 +514,60 @@ function createEmptyItem(): BillFormItem {
   }
 }
 
+// 监听表单变化，触发自动保存
+watch(
+  () => ({ ...form }),
+  () => {
+    if (autoSaveEnabled.value) {
+      saveDraftToLocal()
+    }
+  },
+  { deep: true }
+)
+
 // 计算字段
 const totalAmount = computed(() => form.items.reduce((sum, i) => sum + (i.amount || 0), 0))
 const totalTax = computed(() => form.items.reduce((sum, i) => sum + (i.taxAmount || 0), 0))
 
-// 商品选择变更 — 注意 Select 的 v-model 已绑定 item.productId，
-// 这里只需要处理选中后的联动逻辑
-function onProductChange(item: BillFormItem) {
-  const product = productOptions.value.find(p => String(p.id) === item.productId)
+// 商品选择变更 — ProductSelector 的 change 事件传递完整的 product 对象
+function onProductChange(item: BillFormItem, product: any) {
   if (product) {
     item.unitId = String(product.defaultUnitId || '')
-    // 如果是销售类，取零售价；采购类取参考价
+    // 根据价格类型自动填充单价
     if (showCustomer.value) {
-      const retailPrice = product.prices?.find((p: any) => p.priceType === 'RETAIL')
-      item.price = retailPrice?.price || 0
+      // 销售类单据：根据选择的价格类型填充价格
+      const priceInfo = product.prices?.find((p: any) => p.priceType === form.priceType)
+      item.price = priceInfo?.price || product.prices?.[0]?.price || 0
     } else {
-      const purchasePrice = product.prices?.find((p: any) => p.priceType === 'PURCHASE')
-      item.price = purchasePrice?.price || 0
+      // 采购类单据：默认取第一个价格或0
+      item.price = product.prices?.[0]?.price || 0
     }
     calcItemAmount(item)
+  }
+}
+
+// 单位变更处理
+function onUnitChange(_item: BillFormItem, _unit: any) {
+  // 单位变更时无需特殊处理，v-model 已更新 item.unitId
+  // 可在此处添加单位换算逻辑（如不同单位间的数量/价格转换）
+}
+
+// 单位创建处理 — 将新单位添加到单位列表
+async function onUnitCreate(unitName: string): Promise<any> {
+  try {
+    const newUnit = await unitApi.create({ name: unitName, shortName: unitName })
+    unitOptions.value.push(newUnit)
+    return newUnit
+  } catch (err) {
+    toast.error('创建单位失败')
+    // 返回临时数据，让用户可以继续操作
+    const tempUnit = {
+      id: Date.now(),
+      name: unitName,
+      shortName: unitName,
+    }
+    unitOptions.value.push(tempUnit)
+    return tempUnit
   }
 }
 
@@ -438,8 +600,6 @@ function addItem() {
 function removeItem(idx: number) {
   form.items.splice(idx, 1)
 }
-
-// formatCurrency 已从 @dream-crm/shared 导入
 
 // 加载选项数据
 async function loadOptions() {
@@ -514,9 +674,10 @@ async function handleSave() {
     } else {
       await billApi.create(payload)
     }
+    // 保存成功，清除本地草稿
+    clearLocalDraft()
     goBack()
-  } catch (e) {
-    console.error('保存失败:', e)
+  } catch {
     errorMessage.value = '保存失败，请检查数据后重试'
     errorDialogOpen.value = true
   } finally {
@@ -536,8 +697,7 @@ async function handleSaveAndSubmit() {
       await billApi.submit(bill.id)
     }
     goBack()
-  } catch (e) {
-    console.error('保存提交失败:', e)
+  } catch {
     errorMessage.value = '保存提交失败，请检查数据后重试'
     errorDialogOpen.value = true
   } finally {
@@ -618,13 +778,99 @@ function goBack() {
   router.back()
 }
 
+// 引用链相关状态
+interface BillReferenceItem {
+  id: number
+  billType: string
+  billNo: string
+  status: string
+  finalAmount: number
+}
+
+interface BillReference {
+  id: number
+  referenceType: string
+  createdAt: string
+  bill: BillReferenceItem
+}
+
+const loadingReferences = ref(false)
+const references = ref<BillReference[]>([])
+const referencedBy = ref<BillReference[]>([])
+
+// 加载引用链数据
+async function loadReferences() {
+  if (!billId.value) return
+  loadingReferences.value = true
+  try {
+    const [refsData, refByData] = await Promise.all([
+      billApi.getReferences(billId.value),
+      billApi.getReferencedBy(billId.value),
+    ])
+    references.value = refsData as BillReference[]
+    referencedBy.value = refByData as BillReference[]
+  } catch {
+    // 加载关联单据失败时静默处理
+  } finally {
+    loadingReferences.value = false
+  }
+}
+
+// 单据类型到路由路径的映射
+const billTypeRouteMap: Record<string, string> = {
+  DELIVERY: 'delivery',
+  PURCHASE_ORDER: 'purchase-order',
+  PURCHASE_IN: 'purchase-in',
+  PURCHASE_RETURN: 'purchase-return',
+  SALES_ORDER: 'sales-order',
+  SALES_RETURN: 'sales-return',
+  QUOTATION: 'quotation',
+  SUPPLIER_QUOTE: 'supplier-quote',
+  ASSEMBLY: 'assembly',
+  STOCK_SURPLUS: 'stock-surplus',
+  STOCK_LOSS: 'stock-loss',
+  STOCK_OUT: 'stock-out',
+  STOCK_IN: 'stock-in',
+}
+
+// 跳转到关联单据
+function navigateToBill(bill: BillReferenceItem) {
+  const routePath = billTypeRouteMap[bill.billType]
+  if (routePath) {
+    router.push(`/bills/${routePath}/${bill.id}/edit`)
+  }
+}
+
+// 快捷键支持
+const { register } = useHotkey()
+
 onMounted(async () => {
   await loadOptions()
   if (isEdit.value) {
     await loadBillData()
+    // 加载关联单据引用链
+    await loadReferences()
   } else {
-    // 默认添加一行空明细
-    addItem()
+    // 尝试恢复本地草稿
+    const restored = restoreDraftFromLocal()
+    if (!restored) {
+      // 默认添加一行空明细
+      addItem()
+    }
   }
+  // 启动自动保存
+  startAutoSave()
+
+  // 注册 Ctrl+S 快捷键保存
+  register({
+    key: 's',
+    ctrl: true,
+    description: '保存单据',
+    action: handleSave,
+  })
+})
+
+onUnmounted(() => {
+  stopAutoSave()
 })
 </script>
