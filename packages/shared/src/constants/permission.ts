@@ -48,6 +48,9 @@ export const PERMISSIONS = {
   SALES_RETURN_VIEW: 'sales-return:view',
   SALES_RETURN_CREATE: 'sales-return:create',
 
+  // 单据 - 通用操作
+  BILL_REVERSE: 'bill:reverse', // 红冲（反审核）
+
   // 报价
   QUOTATION_VIEW: 'quotation:view',
   QUOTATION_CREATE: 'quotation:create',

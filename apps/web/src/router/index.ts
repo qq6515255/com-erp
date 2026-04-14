@@ -77,6 +77,26 @@ const staticRoutes: RouteRecordRaw[] = [
         component: () => import('@/views/warehouse/InventoryAlert.vue'),
         meta: { title: '库存预警', permission: 'inventory:view' },
       },
+      // 批次管理
+      {
+        path: 'batches',
+        name: 'BatchList',
+        component: () => import('@/views/batch/BatchList.vue'),
+        meta: { title: '批次管理', permission: 'batch:view' },
+      },
+      // 扫码
+      {
+        path: 'scan-order',
+        name: 'ScanOrder',
+        component: () => import('@/views/scanner/ScanOrder.vue'),
+        meta: { title: '扫码开单', permission: 'delivery:create' },
+      },
+      {
+        path: 'scan-stocktake',
+        name: 'ScanStocktake',
+        component: () => import('@/views/scanner/ScanStocktake.vue'),
+        meta: { title: '扫码盘点', permission: 'inventory:view' },
+      },
       // 单据
       {
         path: 'bills/delivery',
@@ -382,6 +402,20 @@ const staticRoutes: RouteRecordRaw[] = [
         name: 'ConfigList',
         component: () => import('@/views/system/ConfigList.vue'),
         meta: { title: '系统配置', permission: 'system:config' },
+      },
+      // 打印模板
+      {
+        path: 'system/print-templates',
+        name: 'PrintTemplateList',
+        component: () => import('@/views/print-template/PrintTemplateList.vue'),
+        meta: { title: '打印模板', permission: 'system:config' },
+      },
+      // 帮助中心
+      {
+        path: 'help',
+        name: 'HelpCenter',
+        component: () => import('@/views/help/HelpCenter.vue'),
+        meta: { title: '帮助中心' },
       },
     ],
   },

@@ -6,10 +6,11 @@
         <Select v-model="statusFilter" @update:model-value="handleSearch">
           <SelectTrigger class="w-32"><SelectValue placeholder="全部状态" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="">全部状态</SelectItem>
+            <SelectItem value="ALL">全部状态</SelectItem>
             <SelectItem value="DRAFT">草稿</SelectItem>
             <SelectItem value="SUBMITTED">已提交</SelectItem>
             <SelectItem value="APPROVED">已审核</SelectItem>
+            <SelectItem value="REVERSED">已红冲</SelectItem>
             <SelectItem value="CANCELLED">已作废</SelectItem>
           </SelectContent>
         </Select>
@@ -43,10 +44,11 @@
             </TableCell>
             <TableCell>
               <div class="flex items-center gap-1">
-                <Button variant="ghost" size="sm" @click="router.push(`/bills/${billType}/${item.id}`)">查看</Button>
+                <Button variant="ghost" size="sm" @click="router.push(`${editRoute}/${item.id}/edit`)">查看</Button>
                 <Button variant="ghost" size="sm" @click="handlePrint(item)"><Printer class="h-3.5 w-3.5 mr-1" />打印</Button>
-                <Button variant="ghost" size="sm" class="text-success" @click="handleSubmit(item)">提交</Button>
-                <Button variant="ghost" size="sm" class="text-success" @click="handleApprove(item)">审核</Button>
+                <Button variant="ghost" size="sm" class="text-success" v-if="item.status === 'DRAFT'" @click="handleSubmit(item)">提交</Button>
+                <Button variant="ghost" size="sm" class="text-success" v-if="item.status === 'SUBMITTED'" @click="handleApprove(item)">审核</Button>
+                <Button variant="ghost" size="sm" class="text-orange-600" v-if="['APPROVED', 'COMPLETED'].includes(item.status)" @click="handleReverse(item)">红冲</Button>
                 <Button variant="ghost" size="sm" class="text-destructive" v-if="['DRAFT', 'SUBMITTED'].includes(item.status)" @click="handleCancel(item)">作废</Button>
               </div>
             </TableCell>
@@ -106,16 +108,17 @@ const billType = 'DELIVERY'
 const billLabel = '送货单'
 const partyLabel = '客户'
 const createRoute = '/bills/delivery/create'
+const editRoute = '/bills/delivery'
 
 const router = useRouter()
 const keyword = ref('')
-const statusFilter = ref('')
+const statusFilter = ref('ALL')
 const table = useTable({ fetchData: (p: any) => billApi.list({ ...p, billType }) })
 
-const statusLabels: Record<string, string> = { DRAFT: '草稿', SUBMITTED: '已提交', APPROVED: '已审核', COMPLETED: '已完成', CANCELLED: '已作废' }
+const statusLabels: Record<string, string> = { DRAFT: '草稿', SUBMITTED: '已提交', APPROVED: '已审核', COMPLETED: '已完成', CANCELLED: '已作废', REVERSED: '已红冲' }
 const statusLabel = (s: string) => statusLabels[s] || s
 const statusVariant = (s: string): 'default' | 'secondary' | 'destructive' | 'outline' => {
-  const map: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = { DRAFT: 'secondary', SUBMITTED: 'outline', APPROVED: 'default', CANCELLED: 'destructive' }
+  const map: Record<string, 'default' | 'secondary' | 'destructive' | 'outline'> = { DRAFT: 'secondary', SUBMITTED: 'outline', APPROVED: 'default', CANCELLED: 'destructive', REVERSED: 'destructive' }
   return map[s] || 'secondary'
 }
 
@@ -130,7 +133,7 @@ const pendingAction = ref<(() => Promise<void>) | null>(null)
 const printDialogOpen = ref(false)
 const printBillId = ref<number | null>(null)
 
-function handleSearch() { table.handleSearch({ keyword: keyword.value, status: statusFilter.value }) }
+function handleSearch() { table.handleSearch({ keyword: keyword.value, status: statusFilter.value === 'ALL' ? undefined : statusFilter.value }) }
 
 function handlePrint(item: any) {
   printBillId.value = item.id
@@ -158,6 +161,14 @@ function handleCancel(item: any) {
   actionDesc.value = `确定作废单据 ${item.billNo}？此操作不可撤销。`
   actionBtnText.value = '作废'
   pendingAction.value = async () => { await billApi.cancel(item.id, '作废'); toast.success('已作废'); table.load() }
+  actionDialogOpen.value = true
+}
+
+function handleReverse(item: any) {
+  actionTitle.value = '确认红冲'
+  actionDesc.value = `确定红冲单据 ${item.billNo}？将生成冲销单据并反向调整库存，此操作不可撤销。`
+  actionBtnText.value = '红冲'
+  pendingAction.value = async () => { await billApi.reverse(item.id); toast.success('红冲成功'); table.load() }
   actionDialogOpen.value = true
 }
 

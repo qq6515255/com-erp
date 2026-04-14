@@ -43,8 +43,8 @@
             <div class="space-y-2"><Label>金额 <span class="text-destructive">*</span></Label><Input v-model.number="form.totalAmount" type="number" step="0.01" required /></div>
             <div class="space-y-2"><Label>付款方式</Label><Select v-model="form.paymentMode"><SelectTrigger><SelectValue placeholder="请选择" /></SelectTrigger><SelectContent><SelectItem value="CASH">现金</SelectItem><SelectItem value="TRANSFER">转账</SelectItem><SelectItem value="CHECK">支票</SelectItem><SelectItem value="OTHER">其他</SelectItem></SelectContent></Select></div>
           </div>
-          <div v-if="form.paymentType === 'PAYMENT_IN'" class="space-y-2"><Label>客户</Label><Select v-model="form.customerId"><SelectTrigger><SelectValue placeholder="请选择客户" /></SelectTrigger><SelectContent><SelectItem v-for="c in customerOptions" :key="c.id" :value="c.id">{{ c.name }}</SelectItem></SelectContent></Select></div>
-          <div v-if="form.paymentType === 'PAYMENT_OUT'" class="space-y-2"><Label>供应商</Label><Select v-model="form.supplierId"><SelectTrigger><SelectValue placeholder="请选择供应商" /></SelectTrigger><SelectContent><SelectItem v-for="s in supplierOptions" :key="s.id" :value="s.id">{{ s.name }}</SelectItem></SelectContent></Select></div>
+          <div v-if="form.paymentType === 'PAYMENT_IN'" class="space-y-2"><Label>客户</Label><Select v-model="form.customerId"><SelectTrigger><SelectValue placeholder="请选择客户" /></SelectTrigger><SelectContent><SelectItem v-for="c in customerOptions" :key="c.id" :value="String(c.id)">{{ c.name }}</SelectItem></SelectContent></Select></div>
+          <div v-if="form.paymentType === 'PAYMENT_OUT'" class="space-y-2"><Label>供应商</Label><Select v-model="form.supplierId"><SelectTrigger><SelectValue placeholder="请选择供应商" /></SelectTrigger><SelectContent><SelectItem v-for="s in supplierOptions" :key="s.id" :value="String(s.id)">{{ s.name }}</SelectItem></SelectContent></Select></div>
           <div class="space-y-2"><Label>备注</Label><Textarea v-model="form.notes" rows="2" /></div>
           <DialogFooter><Button type="button" variant="outline" @click="showForm = false">取消</Button><Button type="submit">保存</Button></DialogFooter>
         </form>
@@ -87,12 +87,12 @@ const pendingAction = ref<(() => Promise<void>) | null>(null)
 const table = useTable({ fetchData: paymentApi.list })
 const customerOptions = ref<any[]>([])
 const supplierOptions = ref<any[]>([])
-const form = reactive({ paymentType: 'PAYMENT_IN', billDate: new Date().toISOString().split('T')[0], totalAmount: 0, paymentMode: 'CASH', customerId: undefined as number | undefined, supplierId: undefined as number | undefined, notes: '', items: [{ thisAmount: 0 }] as any[] })
+const form = reactive({ paymentType: 'PAYMENT_IN', billDate: new Date().toISOString().split('T')[0], totalAmount: 0, paymentMode: 'CASH', customerId: '' as string, supplierId: '' as string, notes: '', items: [{ thisAmount: 0 }] as any[] })
 const statusLabels: Record<string, string> = { DRAFT: '草稿', CONFIRMED: '已确认', CANCELLED: '已作废' }
 const statusLabel = (s: string) => statusLabels[s] || s
-function resetForm() { Object.assign(form, { paymentType: 'PAYMENT_IN', billDate: new Date().toISOString().split('T')[0], totalAmount: 0, paymentMode: 'CASH', customerId: undefined, supplierId: undefined, notes: '', items: [{ thisAmount: 0 }] }) }
+function resetForm() { Object.assign(form, { paymentType: 'PAYMENT_IN', billDate: new Date().toISOString().split('T')[0], totalAmount: 0, paymentMode: 'CASH', customerId: '', supplierId: '', notes: '', items: [{ thisAmount: 0 }] }) }
 function handleSearch() { table.handleSearch({ keyword: keyword.value }) }
-async function handleSave() { try { const payload = { ...form, items: [{ thisAmount: form.totalAmount }] }; await paymentApi.create(payload); showForm.value = false; resetForm(); table.load(); toast.success('创建成功') } catch { toast.error('创建失败') } }
+async function handleSave() { try { const payload = { ...form, customerId: form.customerId ? Number(form.customerId) : undefined, supplierId: form.supplierId ? Number(form.supplierId) : undefined, items: [{ thisAmount: form.totalAmount }] }; await paymentApi.create(payload); showForm.value = false; resetForm(); table.load(); toast.success('创建成功') } catch { toast.error('创建失败') } }
 function handleConfirm(item: any) { actionTitle.value = '确认'; actionDesc.value = `确定确认收付款 ${item.paymentNo}？`; actionBtn.value = '确认'; pendingAction.value = async () => { await paymentApi.confirm(item.id, item.userId || 1); toast.success('确认成功'); table.load() }; actionDialogOpen.value = true }
 function handleCancelPayment(item: any) { actionTitle.value = '作废'; actionDesc.value = `确定作废收付款 ${item.paymentNo}？`; actionBtn.value = '作废'; pendingAction.value = async () => { await paymentApi.cancel(item.id); toast.success('已作废'); table.load() }; actionDialogOpen.value = true }
 async function confirmAction() { if (pendingAction.value) { try { await pendingAction.value() } catch { toast.error('操作失败') }; pendingAction.value = null }; actionDialogOpen.value = false }
@@ -109,6 +109,8 @@ onMounted(async () => {
     ])
     customerOptions.value = (customers as any).list || []
     supplierOptions.value = (suppliers as any).list || []
-  } catch {}
+  } catch {
+    toast.error('加载客户/供应商列表失败')
+  }
 })
 </script>

@@ -34,7 +34,10 @@
             </div>
             <div class="space-y-2">
               <Label for="barcode">条码</Label>
-              <Input id="barcode" v-model="form.barcode" />
+              <div class="flex gap-2">
+                <Input id="barcode" v-model="form.barcode" class="flex-1" />
+                <BarcodePrint v-if="isEdit && form.barcode" :product="productForPrint" />
+              </div>
             </div>
           </div>
 
@@ -91,6 +94,53 @@
             <Textarea id="notes" v-model="form.notes" rows="3" />
           </div>
 
+          <!-- 多价格设置区域 -->
+          <div class="space-y-3 pt-4 border-t">
+            <div class="flex items-center justify-between">
+              <Label class="text-base font-semibold">价格设置</Label>
+              <Button type="button" size="sm" variant="outline" @click="addPriceRow">
+                <Plus class="mr-1 h-4 w-4" />添加价格
+              </Button>
+            </div>
+            <div v-if="form.prices.length === 0" class="text-muted-foreground text-sm py-2">
+              暂无价格设置，请点击「添加价格」
+            </div>
+            <div v-else class="space-y-2">
+              <div v-for="(price, idx) in form.prices" :key="idx" class="flex items-center gap-3 p-3 border rounded-lg">
+                <div class="flex-1 grid grid-cols-4 gap-3">
+                  <div class="space-y-1">
+                    <Label class="text-xs">价格类型</Label>
+                    <Select v-model="price.priceType">
+                      <SelectTrigger class="h-8">
+                        <SelectValue placeholder="选择类型" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem v-for="pt in priceTypeOptions" :key="pt.value" :value="pt.value">{{ pt.label }}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div class="space-y-1">
+                    <Label class="text-xs">价格</Label>
+                    <Input v-model.number="price.price" type="number" min="0" step="0.01" class="h-8" placeholder="0.00" />
+                  </div>
+                  <div class="space-y-1">
+                    <Label class="text-xs">最低起订量</Label>
+                    <Input v-model.number="price.minQuantity" type="number" min="1" step="1" class="h-8" placeholder="1" />
+                  </div>
+                  <div class="space-y-1">
+                    <Label class="text-xs">启用</Label>
+                    <div class="flex items-center h-8">
+                      <Switch v-model:checked="price.isActive" />
+                    </div>
+                  </div>
+                </div>
+                <Button type="button" variant="ghost" size="sm" class="text-destructive hover:text-destructive" @click="removePriceRow(idx)">
+                  <Trash2 class="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </div>
+
           <div class="flex justify-end gap-3 pt-4 border-t">
             <Button type="button" variant="outline" as-child>
               <router-link to="/products">取消</router-link>
@@ -111,6 +161,7 @@ import { ref, reactive, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { productApi, categoryApi } from '@/api'
 import { toast } from 'vue-sonner'
+import { useHotkey } from '@/composables/useHotkey'
 
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -118,7 +169,18 @@ import { Label } from '@/components/ui/label'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Loader2 } from 'lucide-vue-next'
+import { Switch } from '@/components/ui/switch'
+import { Loader2, Plus, Trash2 } from 'lucide-vue-next'
+import BarcodePrint from '@/components/scanner/BarcodePrint.vue'
+
+// 价格类型选项
+const priceTypeOptions = [
+  { value: 'RETAIL', label: '零售价' },
+  { value: 'WHOLESALE', label: '批发价' },
+  { value: 'MEMBER', label: '会员价' },
+  { value: 'VIP', label: 'VIP价' },
+  { value: 'CUSTOM', label: '自定义' },
+]
 
 const route = useRoute()
 const router = useRouter()
@@ -126,6 +188,17 @@ const isEdit = computed(() => !!route.params.id)
 const submitting = ref(false)
 const categoryOptions = ref<any[]>([])
 const unitOptions = ref<any[]>([])
+
+// 用于打印条码的商品数据
+const productForPrint = computed(() => ({
+  id: Number(route.params.id) || 0,
+  code: form.code,
+  name: form.name,
+  barcode: form.barcode,
+}))
+
+// 快捷键支持
+const { register } = useHotkey()
 
 const form = reactive({
   code: '',
@@ -141,6 +214,13 @@ const form = reactive({
   minStock: undefined as number | undefined,
   maxStock: undefined as number | undefined,
   notes: '',
+  prices: [] as Array<{
+    id?: number
+    priceType: string
+    price: number
+    minQuantity: number
+    isActive: boolean
+  }>,
 })
 
 async function loadProduct(id: number) {
@@ -160,6 +240,13 @@ async function loadProduct(id: number) {
       minStock: data.minStock || undefined,
       maxStock: data.maxStock || undefined,
       notes: data.notes || '',
+      prices: (data.prices || []).map((p: any) => ({
+        id: p.id,
+        priceType: p.priceType,
+        price: Number(p.price),
+        minQuantity: p.minQuantity || 1,
+        isActive: p.isActive ?? true,
+      })),
     })
   } catch (e) {
     toast.error('加载商品失败')
@@ -169,19 +256,71 @@ async function loadProduct(id: number) {
 async function handleSubmit() {
   submitting.value = true
   try {
+    let productId: number | null = isEdit.value ? Number(route.params.id) : null
+
+    // 保存商品基本信息
     if (isEdit.value) {
-      await productApi.update(Number(route.params.id), form)
-      toast.success('更新成功')
+      await productApi.update(productId!, form)
     } else {
-      await productApi.create(form)
-      toast.success('创建成功')
+      const newProduct = await productApi.create(form)
+      productId = newProduct.id
     }
+
+    // 保存价格设置
+    if (productId) {
+      // 获取现有价格
+      const existingPrices = await productApi.getPrices(productId)
+      const existingIds = new Set(existingPrices.map((p: any) => p.id))
+
+      // 处理每个价格项
+      for (const price of form.prices) {
+        if (price.id && existingIds.has(price.id)) {
+          // 更新现有价格
+          await productApi.updatePrice(productId, price.id, {
+            price: price.price,
+            minQuantity: price.minQuantity,
+            isActive: price.isActive,
+          })
+          existingIds.delete(price.id)
+        } else {
+          // 添加新价格
+          await productApi.addPrice(productId, {
+            priceType: price.priceType,
+            price: price.price,
+            minQuantity: price.minQuantity,
+            isActive: price.isActive,
+          })
+        }
+      }
+
+      // 删除不再存在价格
+      for (const id of existingIds) {
+        await productApi.removePrice(productId, id as number)
+      }
+    }
+
+    toast.success(isEdit.value ? '更新成功' : '创建成功')
     router.push('/products')
   } catch (e) {
     toast.error('保存失败')
   } finally {
     submitting.value = false
   }
+}
+
+// 添加价格行
+function addPriceRow() {
+  form.prices.push({
+    priceType: 'RETAIL',
+    price: 0,
+    minQuantity: 1,
+    isActive: true,
+  })
+}
+
+// 删除价格行
+function removePriceRow(idx: number) {
+  form.prices.splice(idx, 1)
 }
 
 onMounted(async () => {
@@ -201,5 +340,13 @@ onMounted(async () => {
   if (isEdit.value) {
     loadProduct(Number(route.params.id))
   }
+
+  // 注册 Ctrl+S 快捷键保存
+  register({
+    key: 's',
+    ctrl: true,
+    description: '保存商品',
+    action: handleSubmit,
+  })
 })
 </script>

@@ -16,13 +16,22 @@ export enum PaymentStatus {
   CANCELLED = 'CANCELLED',
 }
 
-// 价格类型
+// 价格类型 - 与 Prisma schema 保持一致
 export enum PriceType {
   RETAIL = 'RETAIL', // 零售价
   WHOLESALE = 'WHOLESALE', // 批发价
-  PURCHASE = 'PURCHASE', // 采购价
-  AGREED = 'AGREED', // 协议价（客户专属）
-  MIN = 'MIN', // 最低价
+  MEMBER = 'MEMBER', // 会员价
+  VIP = 'VIP', // VIP价
+  CUSTOM = 'CUSTOM', // 自定义
+}
+
+// 价格类型标签
+export const PRICE_TYPE_LABEL: Record<PriceType, string> = {
+  [PriceType.RETAIL]: '零售价',
+  [PriceType.WHOLESALE]: '批发价',
+  [PriceType.MEMBER]: '会员价',
+  [PriceType.VIP]: 'VIP价',
+  [PriceType.CUSTOM]: '自定义',
 }
 
 // 客户等级

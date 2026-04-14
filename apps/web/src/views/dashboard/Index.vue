@@ -14,21 +14,51 @@
       </Card>
     </div>
 
-    <!-- 销售趋势图 -->
-    <Card>
-      <CardHeader>
-        <CardTitle class="text-base">近7天销售趋势</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div class="flex items-end gap-2 h-40">
-          <div v-for="(item, i) in overview.salesTrend || []" :key="i" class="flex-1 flex flex-col items-center gap-1">
-            <div class="w-full rounded-t bg-primary transition-all"
-              :style="{ height: barHeight(item.amount) + 'px' }" />
-            <span class="text-xs text-muted-foreground">{{ item.date?.slice(5) }}</span>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
+    <!-- 图表区域 -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- 销售趋势图 -->
+      <Card>
+        <CardHeader>
+          <CardTitle class="text-base">近7天销售趋势</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <SalesTrendChart
+            :data="overview.salesTrend || []"
+            :height="280"
+            :loading="loading"
+          />
+        </CardContent>
+      </Card>
+
+      <!-- 库存分布图 -->
+      <Card>
+        <CardHeader>
+          <CardTitle class="text-base">库存分布</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <InventoryChart
+            :data="overview.inventoryDistribution || []"
+            :height="280"
+            :loading="loading"
+            type="pie"
+          />
+        </CardContent>
+      </Card>
+
+      <!-- 收付款统计图 -->
+      <Card class="lg:col-span-2">
+        <CardHeader>
+          <CardTitle class="text-base">收付款统计</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <PaymentChart
+            :data="overview.paymentStats || []"
+            :height="280"
+            :loading="loading"
+          />
+        </CardContent>
+      </Card>
+    </div>
 
     <!-- 快捷操作 -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -48,8 +78,12 @@
 import { ref, onMounted, computed } from 'vue'
 import { dashboardApi } from '@/api'
 import { formatCurrency } from '@dream-crm/shared'
+import { toast } from 'vue-sonner'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Package, Users, DollarSign, AlertTriangle, Truck, ArrowDownToLine, ClipboardList } from 'lucide-vue-next'
+import SalesTrendChart from '@/components/charts/SalesTrendChart.vue'
+import InventoryChart from '@/components/charts/InventoryChart.vue'
+import PaymentChart from '@/components/charts/PaymentChart.vue'
 
 const overview = ref<any>({})
 const loading = ref(true)
@@ -67,17 +101,12 @@ const quickActions = [
   { path: '/inventory', icon: ClipboardList, title: '库存查询', desc: '查看实时库存' },
 ]
 
-function barHeight(amount: number) {
-  const maxAmount = Math.max(...(overview.value.salesTrend || []).map((i: any) => i.amount), 1)
-  return Math.max(4, (amount / maxAmount) * 120)
-}
-
 onMounted(async () => {
   try {
     const res = await dashboardApi.overview()
     overview.value = res
-  } catch (e) {
-    console.error('加载看板数据失败:', e)
+  } catch {
+    toast.error('加载看板数据失败')
   } finally {
     loading.value = false
   }

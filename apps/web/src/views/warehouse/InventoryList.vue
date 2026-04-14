@@ -48,7 +48,7 @@
               <Select v-model="adjustForm.productId">
                 <SelectTrigger><SelectValue placeholder="请选择商品" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="p in productOptions" :key="p.id" :value="p.id">{{ p.code }} - {{ p.name }}</SelectItem>
+                  <SelectItem v-for="p in productOptions" :key="p.id" :value="String(p.id)">{{ p.code }} - {{ p.name }}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -57,7 +57,7 @@
               <Select v-model="adjustForm.warehouseId">
                 <SelectTrigger><SelectValue placeholder="请选择仓库" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="w in warehouseOptions" :key="w.id" :value="w.id">{{ w.name }}</SelectItem>
+                  <SelectItem v-for="w in warehouseOptions" :key="w.id" :value="String(w.id)">{{ w.name }}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -68,7 +68,7 @@
               <Select v-model="adjustForm.unitId">
                 <SelectTrigger><SelectValue placeholder="请选择单位" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="u.id">{{ u.shortName || u.name }}</SelectItem>
+                  <SelectItem v-for="u in unitOptions" :key="u.id" :value="String(u.id)">{{ u.shortName || u.name }}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -122,9 +122,9 @@ const unitOptions = ref<any[]>([])
 
 // 调整表单
 const adjustForm = ref({
-  productId: '' as any,
-  warehouseId: '' as any,
-  unitId: '' as any,
+  productId: '' as string,
+  warehouseId: '' as string,
+  unitId: '' as string,
   adjustQty: 0,
   reason: '',
 })
@@ -144,9 +144,9 @@ function openAdjustForm() {
 
 function quickAdjust(item: any) {
   adjustForm.value = {
-    productId: item.product?.id || item.productId,
-    warehouseId: item.warehouse?.id || item.warehouseId,
-    unitId: item.product?.defaultUnitId || '',
+    productId: String(item.product?.id || item.productId || ''),
+    warehouseId: String(item.warehouse?.id || item.warehouseId || ''),
+    unitId: String(item.product?.defaultUnitId || ''),
     adjustQty: 0,
     reason: '',
   }

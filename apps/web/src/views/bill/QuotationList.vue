@@ -6,7 +6,7 @@
         <Select v-model="statusFilter" @update:model-value="handleSearch">
           <SelectTrigger class="w-32"><SelectValue placeholder="全部状态" /></SelectTrigger>
           <SelectContent>
-            <SelectItem value="">全部状态</SelectItem>
+            <SelectItem value="ALL">全部状态</SelectItem>
             <SelectItem value="DRAFT">草稿</SelectItem>
             <SelectItem value="SUBMITTED">已提交</SelectItem>
             <SelectItem value="APPROVED">已审核</SelectItem>
@@ -43,7 +43,7 @@
             </TableCell>
             <TableCell>
               <div class="flex items-center gap-1">
-                <Button variant="ghost" size="sm" @click="router.push(`/bills/${billType}/${item.id}`)">查看</Button>
+                <Button variant="ghost" size="sm" @click="router.push(`${editRoute}/${item.id}/edit`)">查看</Button>
                 <Button variant="ghost" size="sm" @click="handlePrint(item)"><Printer class="h-3.5 w-3.5 mr-1" />打印</Button>
                 <Button variant="ghost" size="sm" class="text-success" @click="handleSubmit(item)">提交</Button>
                 <Button variant="ghost" size="sm" class="text-success" @click="handleApprove(item)">审核</Button>
@@ -106,10 +106,11 @@ const billType = 'QUOTATION'
 const billLabel = '报价单'
 const partyLabel = '客户'
 const createRoute = '/bills/quotation/create'
+const editRoute = '/bills/quotation'
 
 const router = useRouter()
 const keyword = ref('')
-const statusFilter = ref('')
+const statusFilter = ref('ALL')
 const table = useTable({ fetchData: (p: any) => billApi.list({ ...p, billType }) })
 
 const statusLabels: Record<string, string> = { DRAFT: '草稿', SUBMITTED: '已提交', APPROVED: '已审核', COMPLETED: '已完成', CANCELLED: '已作废' }
@@ -128,7 +129,7 @@ const pendingAction = ref<(() => Promise<void>) | null>(null)
 const printDialogOpen = ref(false)
 const printBillId = ref<number | null>(null)
 
-function handleSearch() { table.handleSearch({ keyword: keyword.value, status: statusFilter.value }) }
+function handleSearch() { table.handleSearch({ keyword: keyword.value, status: statusFilter.value === 'ALL' ? undefined : statusFilter.value }) }
 
 function handlePrint(item: any) {
   printBillId.value = item.id

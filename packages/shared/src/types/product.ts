@@ -1,4 +1,4 @@
-import type { CustomerLevel, PriceType } from '../constants/payment-type'
+import type { PriceType } from '../constants/payment-type'
 
 /** 商品 */
 export interface Product {
@@ -72,9 +72,10 @@ export interface ProductPrice {
   productId: number
   priceType: PriceType
   price: number
-  effectiveFrom?: string
-  effectiveTo?: string
+  minQuantity: number // 最低起订量
+  isActive: boolean // 是否启用
   createdAt: string
+  updatedAt: string
 }
 
 /** 商品查询参数 */

@@ -1,6 +1,6 @@
 <template>
   <SidebarProvider>
-    <Sidebar collapsible="icon" class="border-r">
+    <Sidebar id="sidebar" collapsible="icon" class="border-r">
       <!-- Sidebar Header -->
       <SidebarHeader>
         <SidebarMenu>
@@ -42,7 +42,7 @@
         <SidebarMenu>
           <SidebarMenuItem>
             <DropdownMenu>
-              <DropdownMenuTrigger as-child>
+              <DropdownMenuTrigger id="user-menu" as-child>
                 <SidebarMenuButton size="lg">
                   <Avatar class="h-8 w-8 rounded-lg">
                     <AvatarFallback class="rounded-lg bg-primary text-primary-foreground text-xs">
@@ -71,10 +71,15 @@
                   </div>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem @click="router.push('/help')">
+                  <HelpCircle class="mr-2 h-4 w-4" />
+                  帮助中心
+                </DropdownMenuItem>
                 <DropdownMenuItem @click="router.push('/system/users')">
                   <Settings class="mr-2 h-4 w-4" />
                   个人设置
                 </DropdownMenuItem>
+                <DropdownMenuSeparator />
                 <DropdownMenuItem @click="handleLogout" class="text-destructive focus:text-destructive">
                   <LogOut class="mr-2 h-4 w-4" />
                   退出登录
@@ -89,15 +94,18 @@
 
     <SidebarInset>
       <!-- Header -->
-      <header class="flex h-14 items-center gap-4 border-b bg-background px-6">
+      <header class="flex h-14 items-center gap-2 border-b bg-background px-3 md:px-6 md:gap-4">
         <SidebarTrigger />
-        <Separator orientation="vertical" class="h-6" />
-        <h2 class="text-base font-medium">{{ currentTitle }}</h2>
-        <div class="ml-auto flex items-center gap-2">
+        <Separator orientation="vertical" class="h-6 hidden sm:block" />
+        <h2 class="text-sm md:text-base font-medium truncate flex-1 sm:flex-none">{{ currentTitle }}</h2>
+        <div class="flex items-center gap-1 md:gap-2">
+          <!-- 命令面板搜索 -->
+          <CommandMenuPanel />
+
           <!-- 主题切换 -->
           <Tooltip>
             <TooltipTrigger as-child>
-              <Button variant="ghost" size="icon" @click="toggleTheme">
+              <Button variant="ghost" size="icon" @click="toggleTheme" class="h-9 w-9" data-tour="theme-toggle">
                 <Sun v-if="appStore.theme === 'dark'" class="h-4 w-4" />
                 <Moon v-else class="h-4 w-4" />
               </Button>
@@ -108,14 +116,14 @@
           <!-- 通知铃铛 -->
           <Popover>
             <PopoverTrigger as-child>
-              <Button variant="ghost" size="icon" class="relative">
+              <Button variant="ghost" size="icon" class="relative h-9 w-9" data-tour="notifications">
                 <Bell class="h-4 w-4" />
                 <Badge v-if="unreadCount > 0" variant="destructive" class="absolute -top-1 -right-1 h-4 min-w-4 px-1 text-[10px]">
                   {{ unreadCount > 9 ? '9+' : unreadCount }}
                 </Badge>
               </Button>
             </PopoverTrigger>
-            <PopoverContent class="w-80 p-0" align="end">
+            <PopoverContent class="w-72 md:w-80 p-0" align="end">
               <div class="flex items-center justify-between px-4 py-3 border-b">
                 <span class="font-medium text-sm">通知</span>
                 <Button variant="ghost" size="sm" @click="markAllRead" class="h-auto p-0 text-xs text-primary hover:underline">
@@ -139,19 +147,28 @@
         </div>
       </header>
 
+      <!-- Tab Bar -->
+      <TabBar />
+
       <!-- Page Content -->
-      <main class="flex-1 overflow-y-auto p-6">
-        <router-view />
+      <main class="flex-1 overflow-y-auto p-3 md:p-6">
+        <router-view v-slot="{ Component }">
+          <keep-alive :include="cachedViews">
+            <component :is="Component" :key="route.path" />
+          </keep-alive>
+        </router-view>
       </main>
     </SidebarInset>
   </SidebarProvider>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAppStore } from '@/stores/app'
 import { useAuthStore } from '@/stores/auth'
+import { useTabStore } from '@/stores/tabs'
+import { useTour } from '@/composables/useTour'
 import { notificationApi } from '@/api'
 import { toast } from 'vue-sonner'
 
@@ -166,8 +183,12 @@ import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 
+// 布局组件
+import TabBar from '@/components/layout/TabBar.vue'
+import CommandMenuPanel from '@/components/command-menu-panel/index.vue'
+
 // lucide 图标
-import { Package, ChevronsUpDown, Settings, LogOut, Sun, Moon, Bell,
+import { Package, ChevronsUpDown, Settings, LogOut, Sun, Moon, Bell, HelpCircle,
   LayoutDashboard, Box, Tag, Users, Building2, Warehouse, ClipboardList, AlertTriangle,
   Truck, FileUp, FileDown, FileText, RotateCcw, ArrowDownToLine, ArrowUpFromLine,
   PlusCircle, MinusCircle, Wrench, Banknote, Receipt, TrendingUp, BarChart3, PieChart,
@@ -177,10 +198,21 @@ const route = useRoute()
 const router = useRouter()
 const appStore = useAppStore()
 const authStore = useAuthStore()
+const tabStore = useTabStore()
+const { startTour, shouldShowFirstLoginTour } = useTour()
 
 const currentTitle = computed(() => (route.meta.title as string) || '')
 
 const userInitial = computed(() => (authStore.user?.realName || authStore.user?.username || '?')[0])
+
+// 缓存的视图组件名（用于 keep-alive）
+// 注意：由于 Vue 组件未定义 name 属性，keep-alive 的 include 无法匹配
+// 改用路由路径作为 key 来强制刷新，避免缓存导致的 parentNode 错误
+const cachedViews = computed(() => {
+  // 返回空数组，禁用 keep-alive 缓存
+  // 如果需要缓存，需要为每个组件添加 defineOptions({ name: 'Xxx' })
+  return []
+})
 
 // 通知相关
 const notifications = ref<any[]>([])
@@ -222,6 +254,7 @@ const menuGroups = [
       { path: '/warehouses', title: '仓库管理', icon: 'Warehouse', permission: 'warehouse:view' },
       { path: '/inventory', title: '库存查询', icon: 'ClipboardList', permission: 'inventory:view' },
       { path: '/inventory-alerts', title: '库存预警', icon: 'AlertTriangle', permission: 'inventory:view' },
+      { path: '/batches', title: '批次管理', icon: 'Package', permission: 'batch:view' },
     ],
   },
   {
@@ -353,10 +386,43 @@ function handleLogout() {
   toast.info('已退出登录')
 }
 
+// 监听路由变化，自动添加标签页
+watch(
+  () => route.path,
+  (path) => {
+    // 跳过登录页和根路径的特殊处理
+    if (!path || path === '/login') return
+
+    const title = (route.meta.title as string) || '未命名'
+    const tabKey = path
+
+    // 检查是否已存在该标签页
+    const existingTab = tabStore.findTabByPath(path)
+    if (existingTab) {
+      tabStore.setActiveTab(existingTab.key)
+    } else {
+      tabStore.addTab({
+        key: tabKey,
+        title,
+        path,
+        closable: true,
+      })
+    }
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   authStore.fetchUserInfo()
   loadNotifications()
   notificationTimer = setInterval(loadNotifications, 60000)
+
+  // 首次登录引导
+  nextTick(() => {
+    if (shouldShowFirstLoginTour()) {
+      startTour()
+    }
+  })
 })
 
 onUnmounted(() => {

@@ -2,11 +2,13 @@
 /**
  * DataPagination - 通用分页组件
  * 封装 shadcn Pagination，与 useTable composable 无缝对接
+ * 支持移动端简化显示
  *
  * 用法：
  * <DataPagination :total="table.state.total" :page="table.state.page"
  *   :total-pages="table.state.totalPages" @page-change="table.handlePageChange" />
  */
+import { computed } from 'vue'
 import {
   Pagination,
   PaginationContent,
@@ -16,6 +18,7 @@ import {
   PaginationPrevious,
 } from '@/components/ui/pagination'
 import { Button } from '@/components/ui/button'
+import { useResponsive } from '@/composables'
 
 const props = withDefaults(defineProps<{
   total: number
@@ -31,6 +34,11 @@ const props = withDefaults(defineProps<{
 const emit = defineEmits<{
   (e: 'page-change', page: number): void
 }>()
+
+const { isMobile } = useResponsive()
+
+// 移动端简化：只显示当前页/总页数
+const pageText = computed(() => `${props.page} / ${props.totalPages}`)
 
 function handlePrevious() {
   if (props.page > 1) {
@@ -97,11 +105,42 @@ function getVisiblePages(): (number | 'ellipsis')[] {
 
 <template>
   <div class="flex items-center justify-between text-sm">
-    <span v-if="showTotal" class="text-muted-foreground">
+    <span v-if="showTotal" class="text-muted-foreground text-xs sm:text-sm">
       共 {{ total }} 条
     </span>
-    <Pagination :page="page" :total="totalPages" :items-per-page="pageSize" :sibling-count="1"
-      @update:page="handlePageClick">
+
+    <!-- 移动端简化分页 -->
+    <div v-if="isMobile" class="flex items-center gap-2">
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled="page <= 1"
+        @click="handlePrevious"
+        class="h-8 px-3"
+      >
+        上一页
+      </Button>
+      <span class="text-sm font-medium min-w-12 text-center">{{ pageText }}</span>
+      <Button
+        variant="outline"
+        size="sm"
+        :disabled="page >= totalPages"
+        @click="handleNext"
+        class="h-8 px-3"
+      >
+        下一页
+      </Button>
+    </div>
+
+    <!-- 桌面端完整分页 -->
+    <Pagination
+      v-else
+      :page="page"
+      :total="totalPages"
+      :items-per-page="pageSize"
+      :sibling-count="1"
+      @update:page="handlePageClick"
+    >
       <PaginationContent>
         <PaginationPrevious @click="handlePrevious"
           :class="{ 'pointer-events-none opacity-50': page <= 1 }" />
