@@ -98,8 +98,11 @@ async function main() {
     { code: 'payment:create', name: '创建收付款', module: 'finance' },
     { code: 'payment:view-all', name: '查看全部收付款', module: 'finance' },
     { code: 'report:sales', name: '查看销售报表', module: 'report' },
+    { code: 'report:purchase', name: '查看采购报表', module: 'report' },
     { code: 'report:inventory', name: '查看库存报表', module: 'report' },
     { code: 'report:finance', name: '查看财务报表', module: 'report' },
+    { code: 'report:view', name: '查看报表', module: 'report' },
+    { code: 'report:export', name: '导出报表', module: 'report' },
     { code: 'system:user-manage', name: '用户管理', module: 'system' },
     { code: 'system:role-manage', name: '角色管理', module: 'system' },
     { code: 'system:audit-log', name: '操作日志', module: 'system' },
@@ -307,7 +310,10 @@ async function main() {
       'payment:view',
       'payment:create',
       'report:sales',
+      'report:purchase',
       'report:inventory',
+      'report:finance',
+      'report:view',
     ]
     const salesPermissions = await prisma.permission.findMany({
       where: { code: { in: salesPermissionCodes } },

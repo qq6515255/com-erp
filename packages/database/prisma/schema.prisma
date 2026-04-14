@@ -6,99 +6,109 @@ datasource db {
   provider = "postgresql"
 }
 
-// =============================================
-// 用户与权限
-// =============================================
+// 批次状态枚举
+enum BatchStatus {
+  ACTIVE  // 正常
+  EXPIRED // 已过期
+  LOCKED  // 锁定
+}
+
+// 序列号状态枚举
+enum SerialStatus {
+  IN_STOCK  // 在库
+  SOLD      // 已售出
+  RETURNED  // 已退货
+  DEFECTIVE // 次品
+}
+
+// 价格类型枚举
+enum PriceType {
+  RETAIL      // 零售价
+  WHOLESALE   // 批发价
+  MEMBER      // 会员价
+  VIP         // VIP价
+  CUSTOM      // 自定义
+}
 
 model User {
-  id           Int       @id @default(autoincrement())
-  username     String    @unique @db.VarChar(50)
-  passwordHash String    @map("password_hash") @db.VarChar(200)
-  realName     String?   @map("real_name") @db.VarChar(100)
-  phone        String?   @db.VarChar(50)
-  email        String?   @db.VarChar(100)
-  avatar       String?   @db.VarChar(500)
-  status       Boolean   @default(true)
-  lastLoginAt  DateTime? @map("last_login_at")
-  lastLoginIp  String?   @map("last_login_ip") @db.VarChar(50)
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-
-  roles          UserRole[]
-  refreshTokens  RefreshToken[]
-  auditLogs      AuditLog[]
+  id            Int            @id @default(autoincrement())
+  username      String         @unique @db.VarChar(50)
+  passwordHash  String         @map("password_hash") @db.VarChar(200)
+  realName      String?        @map("real_name") @db.VarChar(100)
+  phone         String?        @db.VarChar(50)
+  email         String?        @db.VarChar(100)
+  avatar        String?        @db.VarChar(500)
+  status        Boolean        @default(true)
+  lastLoginAt   DateTime?      @map("last_login_at")
+  lastLoginIp   String?        @map("last_login_ip") @db.VarChar(50)
+  createdAt     DateTime       @default(now()) @map("created_at")
+  updatedAt     DateTime       @updatedAt @map("updated_at")
+  auditLogs     AuditLog[]
+  refreshTokens RefreshToken[]
+  roles         UserRole[]
 
   @@map("user")
 }
 
 model Role {
-  id          Int      @id @default(autoincrement())
-  code        String   @unique @db.VarChar(50)
-  name        String   @db.VarChar(100)
-  description String?  @db.VarChar(300)
-  sortOrder   Int      @default(0) @map("sort_order")
-  status      Boolean  @default(true)
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  users       UserRole[]
+  id          Int              @id @default(autoincrement())
+  code        String           @unique @db.VarChar(50)
+  name        String           @db.VarChar(100)
+  description String?          @db.VarChar(300)
+  sortOrder   Int              @default(0) @map("sort_order")
+  status      Boolean          @default(true)
+  createdAt   DateTime         @default(now()) @map("created_at")
   permissions RolePermission[]
+  users       UserRole[]
 
   @@map("role")
 }
 
 model Permission {
-  id        Int      @id @default(autoincrement())
-  code      String   @unique @db.VarChar(100)
-  name      String   @db.VarChar(100)
-  module    String   @db.VarChar(50)
-  sortOrder Int      @default(0) @map("sort_order")
-  createdAt DateTime @default(now()) @map("created_at")
-
-  roles RolePermission[]
+  id        Int              @id @default(autoincrement())
+  code      String           @unique @db.VarChar(100)
+  name      String           @db.VarChar(100)
+  module    String           @db.VarChar(50)
+  sortOrder Int              @default(0) @map("sort_order")
+  createdAt DateTime         @default(now()) @map("created_at")
+  roles     RolePermission[]
 
   @@map("permission")
 }
 
 model UserRole {
-  userId Int @map("user_id")
-  roleId Int @map("role_id")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  userId Int  @map("user_id")
+  roleId Int  @map("role_id")
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([userId, roleId])
   @@map("user_role")
 }
 
 model RolePermission {
-  roleId       Int @map("role_id")
-  permissionId Int @map("permission_id")
-
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  roleId       Int        @map("role_id")
+  permissionId Int        @map("permission_id")
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([roleId, permissionId])
   @@map("role_permission")
 }
 
 model RefreshToken {
-  id         Int       @id @default(autoincrement())
-  userId     Int       @map("user_id")
-  token      String    @db.VarChar(500)
-  expiresAt  DateTime  @map("expires_at")
-  isRevoked  Boolean   @default(false) @map("is_revoked")
-  deviceInfo String?   @map("device_info") @db.VarChar(300)
-  ip         String?   @db.VarChar(50)
-  createdAt  DateTime  @default(now()) @map("created_at")
-
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id         Int      @id @default(autoincrement())
+  userId     Int      @map("user_id")
+  token      String   @db.VarChar(500)
+  expiresAt  DateTime @map("expires_at")
+  isRevoked  Boolean  @default(false) @map("is_revoked")
+  deviceInfo String?  @map("device_info") @db.VarChar(300)
+  ip         String?  @db.VarChar(50)
+  createdAt  DateTime @default(now()) @map("created_at")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("refresh_token")
 }
-
-// =============================================
-// 商品与分类
-// =============================================
 
 model Category {
   id        Int        @id @default(autoincrement())
@@ -110,107 +120,107 @@ model Category {
   status    Boolean    @default(true)
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
-
-  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
-  children Category[] @relation("CategoryTree")
-  products Product[]
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children  Category[] @relation("CategoryTree")
+  products  Product[]
 
   @@map("category")
 }
 
 model Unit {
-  id        Int      @id @default(autoincrement())
-  name      String   @db.VarChar(50)
-  shortName String?  @map("short_name") @db.VarChar(20)
-  groupId   Int?     @map("group_id")
-  sortOrder Int      @default(0) @map("sort_order")
-  status    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-
-  productDefaultUnits   Product[]         @relation("ProductDefaultUnit")
-  productPurchaseUnits  Product[]         @relation("ProductPurchaseUnit")
-  fromUnitConversions   UnitConversion[]  @relation("FromUnit")
-  toUnitConversions     UnitConversion[]  @relation("ToUnit")
-  inventoryItems        Inventory[]
-  inventoryTransactions InventoryTransaction[]
-  inventoryBatches      InventoryBatch[]
-  customerPrices        CustomerProductPrice[]
+  id                    Int                    @id @default(autoincrement())
+  name                  String                 @db.VarChar(50)
+  shortName             String?                @map("short_name") @db.VarChar(20)
+  groupId               Int?                   @map("group_id")
+  sortOrder             Int                    @default(0) @map("sort_order")
+  status                Boolean                @default(true)
+  createdAt             DateTime               @default(now()) @map("created_at")
   billItems             BillItem[]
+  customerPrices        CustomerProductPrice[]
+  inventoryItems        Inventory[]
+  inventoryBatches      InventoryBatch[]
+  inventoryTransactions InventoryTransaction[]
+  productDefaultUnits   Product[]              @relation("ProductDefaultUnit")
+  productPurchaseUnits  Product[]              @relation("ProductPurchaseUnit")
+  fromUnitConversions   UnitConversion[]       @relation("FromUnit")
+  toUnitConversions     UnitConversion[]       @relation("ToUnit")
 
   @@map("unit")
 }
 
 model UnitConversion {
-  id            Int      @id @default(autoincrement())
-  productId     Int      @map("product_id")
-  fromUnitId    Int      @map("from_unit_id")
-  toUnitId      Int      @map("to_unit_id")
-  factor        Decimal  @db.Decimal(12, 4)
+  id            Int       @id @default(autoincrement())
+  productId     Int       @map("product_id")
+  fromUnitId    Int       @map("from_unit_id")
+  toUnitId      Int       @map("to_unit_id")
+  factor        Decimal   @db.Decimal(12, 4)
   effectiveFrom DateTime? @map("effective_from") @db.Date
   effectiveTo   DateTime? @map("effective_to") @db.Date
-  batchNo       String?  @map("batch_no") @db.VarChar(50)
-  isDefault     Boolean  @default(false) @map("is_default")
-  createdAt     DateTime @default(now()) @map("created_at")
-
-  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-  fromUnit  Unit    @relation("FromUnit", fields: [fromUnitId], references: [id])
-  toUnit    Unit    @relation("ToUnit", fields: [toUnitId], references: [id])
+  batchNo       String?   @map("batch_no") @db.VarChar(50)
+  isDefault     Boolean   @default(false) @map("is_default")
+  createdAt     DateTime  @default(now()) @map("created_at")
+  fromUnit      Unit      @relation("FromUnit", fields: [fromUnitId], references: [id])
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  toUnit        Unit      @relation("ToUnit", fields: [toUnitId], references: [id])
 
   @@map("unit_conversion")
 }
 
 model Product {
-  id              Int       @id @default(autoincrement())
-  code            String    @unique @db.VarChar(50)
-  name            String    @db.VarChar(200)
-  shortName       String?   @map("short_name") @db.VarChar(100)
-  pinyin          String?   @db.VarChar(200)
-  categoryId      Int?      @map("category_id")
-  spec            String?   @db.VarChar(200)
-  model           String?   @db.VarChar(200)
-  origin          String?   @db.VarChar(100)
-  barcode         String?   @db.VarChar(50)
-  defaultUnitId   Int?      @map("default_unit_id")
-  purchaseUnitId  Int?      @map("purchase_unit_id")
-  weight          Decimal?  @db.Decimal(10, 2)
-  minStock        Decimal   @default(0) @map("min_stock") @db.Decimal(12, 2)
-  maxStock        Decimal?  @map("max_stock") @db.Decimal(12, 2)
-  status          Boolean   @default(true)
-  images          Json      @default("[]")
-  extraFields     Json      @default("{}") @map("extra_fields")
-  notes           String?
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-
-  category          Category?          @relation(fields: [categoryId], references: [id])
-  defaultUnit       Unit?              @relation("ProductDefaultUnit", fields: [defaultUnitId], references: [id])
-  purchaseUnit      Unit?              @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id])
-  prices            ProductPrice[]
-  unitConversions   UnitConversion[]
-  customerPrices    CustomerProductPrice[]
-  inventoryItems    Inventory[]
+  id                    Int                    @id @default(autoincrement())
+  code                  String                 @unique @db.VarChar(50)
+  name                  String                 @db.VarChar(200)
+  shortName             String?                @map("short_name") @db.VarChar(100)
+  pinyin                String?                @db.VarChar(200)
+  categoryId            Int?                   @map("category_id")
+  spec                  String?                @db.VarChar(200)
+  model                 String?                @db.VarChar(200)
+  origin                String?                @db.VarChar(100)
+  barcode               String?                @db.VarChar(50)
+  defaultUnitId         Int?                   @map("default_unit_id")
+  purchaseUnitId        Int?                   @map("purchase_unit_id")
+  weight                Decimal?               @db.Decimal(10, 2)
+  minStock              Decimal                @default(0) @map("min_stock") @db.Decimal(12, 2)
+  maxStock              Decimal?               @map("max_stock") @db.Decimal(12, 2)
+  status                Boolean                @default(true)
+  images                Json                   @default("[]")
+  extraFields           Json                   @default("{}") @map("extra_fields")
+  notes                 String?
+  createdAt             DateTime               @default(now()) @map("created_at")
+  updatedAt             DateTime               @updatedAt @map("updated_at")
+  aiPriceSuggestions    AiPriceSuggestion[]
+  billItems             BillItem[]
+  batches               Batch[] // 批次关联
+  costRecords           CostRecord[]
+  customerPrices        CustomerProductPrice[]
+  exclusivePrices       CustomerPrice[] // 客户专属价格
+  inventoryItems        Inventory[]
+  inventoryAlerts       InventoryAlert[]
+  inventoryBatches      InventoryBatch[]
   inventoryTransactions InventoryTransaction[]
-  inventoryBatches  InventoryBatch[]
-  inventoryAlerts   InventoryAlert[]
-  costRecords       CostRecord[]
-  billItems         BillItem[]
-  aiPriceSuggestions AiPriceSuggestion[]
+  category              Category?              @relation(fields: [categoryId], references: [id])
+  defaultUnit           Unit?                  @relation("ProductDefaultUnit", fields: [defaultUnitId], references: [id])
+  purchaseUnit          Unit?                  @relation("ProductPurchaseUnit", fields: [purchaseUnitId], references: [id])
+  prices                ProductPrice[]
+  unitConversions       UnitConversion[]
+  serialNumbers         SerialNumber[] // 序列号关联
 
   @@map("product")
 }
 
 model ProductPrice {
-  id            Int       @id @default(autoincrement())
-  productId     Int       @map("product_id")
-  priceType     String    @map("price_type") @db.VarChar(20)
-  price         Decimal   @db.Decimal(14, 4)
-  effectiveFrom DateTime? @map("effective_from") @db.Date
-  effectiveTo   DateTime? @map("effective_to") @db.Date
-  createdAt     DateTime  @default(now()) @map("created_at")
+  id          Int       @id @default(autoincrement())
+  productId   Int       @map("product_id")
+  priceType   PriceType // 价格类型（枚举）
+  price       Decimal   @db.Decimal(12, 2) // 价格
+  minQuantity Int       @default(1) @map("min_quantity") // 最低起订量
+  isActive    Boolean   @default(true) @map("is_active") // 是否启用
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
 
-  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
-
-  @@unique([productId, priceType, effectiveFrom])
+  @@unique([productId, priceType]) // 每个商品每种价格类型唯一
+  @@index([productId])
   @@map("product_price")
 }
 
@@ -229,113 +239,150 @@ model CustomerProductPrice {
   notes         String?
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
-
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-  product  Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  unit     Unit?    @relation(fields: [unitId], references: [id])
+  customer      Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product       Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  unit          Unit?     @relation(fields: [unitId], references: [id])
 
   @@unique([customerId, productId, effectiveFrom])
   @@map("customer_product_price")
 }
 
-// =============================================
-// 客户与供应商
-// =============================================
+// 客户专属价格 - 简单版本，每个客户-商品组合只允许一个专属价格
+model CustomerPrice {
+  id          Int       @id @default(autoincrement())
+  customerId  Int       @map("customer_id")
+  productId   Int       @map("product_id")
+  price       Decimal   @db.Decimal(12, 2)
+  minQuantity Int       @default(1) @map("min_quantity")
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  customer    Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([customerId, productId])
+  @@index([customerId])
+  @@index([productId])
+  @@map("customer_price")
+}
 
 model CustomerCategory {
-  id         Int      @id @default(autoincrement())
-  name       String   @db.VarChar(100)
-  discount   Decimal? @db.Decimal(5, 2)
-  creditDays Int      @default(0) @map("credit_days")
-  sortOrder  Int      @default(0) @map("sort_order")
-  status     Boolean  @default(true)
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  customers Customer[]
+  id         Int        @id @default(autoincrement())
+  name       String     @db.VarChar(100)
+  discount   Decimal?   @db.Decimal(5, 2)
+  creditDays Int        @default(0) @map("credit_days")
+  sortOrder  Int        @default(0) @map("sort_order")
+  status     Boolean    @default(true)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  customers  Customer[]
 
   @@map("customer_category")
 }
 
 model Customer {
-  id             Int               @id @default(autoincrement())
-  code           String            @unique @db.VarChar(50)
-  name           String            @db.VarChar(200)
-  shortName      String?           @map("short_name") @db.VarChar(100)
-  pinyin         String?           @db.VarChar(200)
-  categoryId     Int?              @map("category_id")
-  contactPerson  String?           @map("contact_person") @db.VarChar(100)
-  phone          String?           @db.VarChar(50)
-  mobile         String?           @db.VarChar(50)
-  address        String?           @db.VarChar(300)
-  area           String?           @db.VarChar(100)
-  level          String            @default("NORMAL") @db.VarChar(20)
-  creditLimit    Decimal?          @map("credit_limit") @db.Decimal(14, 2)
-  paymentDays    Int               @default(0) @map("payment_days")
-  taxRate        Decimal?          @map("tax_rate") @db.Decimal(5, 2)
-  settlementType String?           @map("settlement_type") @db.VarChar(20)
-  notes          String?
-  status         Boolean           @default(true)
-  createdAt      DateTime          @default(now()) @map("created_at")
-  updatedAt      DateTime          @updatedAt @map("updated_at")
-
-  category       CustomerCategory? @relation(fields: [categoryId], references: [id])
-  customerPrices CustomerProductPrice[]
-  bills          Bill[]
-  payments       Payment[]
+  id               Int                    @id @default(autoincrement())
+  code             String                 @unique @db.VarChar(50)
+  name             String                 @db.VarChar(200)
+  shortName        String?                @map("short_name") @db.VarChar(100)
+  pinyin           String?                @db.VarChar(200)
+  categoryId       Int?                   @map("category_id")
+  contactPerson    String?                @map("contact_person") @db.VarChar(100)
+  phone            String?                @db.VarChar(50)
+  mobile           String?                @db.VarChar(50)
+  address          String?                @db.VarChar(300)
+  area             String?                @db.VarChar(100)
+  level            String                 @default("NORMAL") @db.VarChar(20)
+  creditLimit      Decimal?               @map("credit_limit") @db.Decimal(14, 2)
+  paymentDays      Int                    @default(0) @map("payment_days")
+  taxRate          Decimal?               @map("tax_rate") @db.Decimal(5, 2)
+  settlementType   String?                @map("settlement_type") @db.VarChar(20)
+  notes            String?
+  status           Boolean                @default(true)
+  createdAt        DateTime               @default(now()) @map("created_at")
+  updatedAt        DateTime               @updatedAt @map("updated_at")
+  bills            Bill[]
+  category         CustomerCategory?      @relation(fields: [categoryId], references: [id])
+  customerPrices   CustomerProductPrice[]
+  exclusivePrices  CustomerPrice[] // 客户专属价格
+  payments         Payment[]
+  serialNumbers    SerialNumber[] // 序列号关联（出库时的客户）
 
   @@map("customer")
 }
 
 model Supplier {
-  id              Int      @id @default(autoincrement())
-  code            String   @unique @db.VarChar(50)
-  name            String   @db.VarChar(200)
-  shortName       String?  @map("short_name") @db.VarChar(100)
-  pinyin          String?  @db.VarChar(200)
-  contactPerson   String?  @map("contact_person") @db.VarChar(100)
-  phone           String?  @db.VarChar(50)
-  mobile          String?  @db.VarChar(50)
-  address         String?  @db.VarChar(300)
-  area            String?  @db.VarChar(100)
-  bankName        String?  @map("bank_name") @db.VarChar(100)
-  bankAccount     String?  @map("bank_account") @db.VarChar(50)
-  rating          Int      @default(0)
+  id              Int       @id @default(autoincrement())
+  code            String    @unique @db.VarChar(50)
+  name            String    @db.VarChar(200)
+  shortName       String?   @map("short_name") @db.VarChar(100)
+  pinyin          String?   @db.VarChar(200)
+  contactPerson   String?   @map("contact_person") @db.VarChar(100)
+  phone           String?   @db.VarChar(50)
+  mobile          String?   @db.VarChar(50)
+  address         String?   @db.VarChar(300)
+  area            String?   @db.VarChar(100)
+  bankName        String?   @map("bank_name") @db.VarChar(100)
+  bankAccount     String?   @map("bank_account") @db.VarChar(50)
+  rating          Int       @default(0)
   cooperationFrom DateTime? @map("cooperation_from") @db.Date
   notes           String?
-  status          Boolean  @default(true)
-  createdAt       DateTime @default(now()) @map("created_at")
-  updatedAt       DateTime @updatedAt @map("updated_at")
-
-  bills    Bill[]
-  payments Payment[]
+  status          Boolean   @default(true)
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  bills           Bill[]
+  payments        Payment[]
 
   @@map("supplier")
 }
 
-// =============================================
-// 仓库与库存
-// =============================================
-
 model Warehouse {
-  id         Int       @id @default(autoincrement())
-  code       String    @unique @db.VarChar(50)
-  name       String    @db.VarChar(100)
-  typeId     Int?      @map("type_id")
-  address    String?   @db.VarChar(200)
-  manager    String?   @db.VarChar(50)
-  phone      String?   @db.VarChar(50)
-  maxCapacity Decimal? @map("max_capacity") @db.Decimal(14, 2)
-  status     Boolean   @default(true)
-  createdAt  DateTime  @default(now()) @map("created_at")
-
-  inventoryItems       Inventory[]
+  id                    Int                    @id @default(autoincrement())
+  code                  String                 @unique @db.VarChar(50)
+  name                  String                 @db.VarChar(100)
+  typeId                Int?                   @map("type_id")
+  address               String?                @db.VarChar(200)
+  manager               String?                @db.VarChar(50)
+  phone                 String?                @db.VarChar(50)
+  maxCapacity           Decimal?               @map("max_capacity") @db.Decimal(14, 2)
+  status                Boolean                @default(true)
+  createdAt             DateTime               @default(now()) @map("created_at")
+  bills                 Bill[]
+  batches               Batch[] // 批次关联
+  costRecords           CostRecord[]
+  inventoryItems        Inventory[]
+  inventoryAlerts       InventoryAlert[]
+  inventoryBatches      InventoryBatch[]
   inventoryTransactions InventoryTransaction[]
-  inventoryBatches     InventoryBatch[]
-  inventoryAlerts      InventoryAlert[]
-  costRecords          CostRecord[]
-  bills                Bill[]
+  locations             Location[] // 库位关联
+  serialNumbers         SerialNumber[] // 序列号关联
 
   @@map("warehouse")
+}
+
+// 库位管理 - 用于仓库分区和精细化管理
+model Location {
+  id          Int       @id @default(autoincrement())
+  code        String    @db.VarChar(50) // 库位编码
+  name        String    @db.VarChar(100) // 库位名称
+  warehouseId Int       @map("warehouse_id")
+  zone        String?   @db.VarChar(50) // 区域
+  aisle       String?   @db.VarChar(50) // 走道
+  shelf       String?   @db.VarChar(50) // 货架
+  level       String?   @db.VarChar(20) // 层
+  position    String?   @db.VarChar(20) // 位
+  capacity    Decimal?  @db.Decimal(12, 2) // 容量
+  isActive    Boolean   @default(true) @map("is_active")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+
+  @@unique([code, warehouseId])
+  @@index([warehouseId])
+  @@index([code])
+  @@map("location")
 }
 
 model Inventory {
@@ -350,57 +397,54 @@ model Inventory {
   lockedQty    Decimal   @default(0) @map("locked_qty") @db.Decimal(14, 4)
   lastIoDate   DateTime? @map("last_io_date")
   updatedAt    DateTime  @updatedAt @map("updated_at")
-
-  product   Product    @relation(fields: [productId], references: [id])
-  warehouse Warehouse  @relation(fields: [warehouseId], references: [id])
-  unit      Unit       @relation(fields: [unitId], references: [id])
+  product      Product   @relation(fields: [productId], references: [id])
+  unit         Unit      @relation(fields: [unitId], references: [id])
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id])
 
   @@unique([productId, warehouseId, unitId])
   @@map("inventory")
 }
 
 model InventoryTransaction {
-  id          Int      @id @default(autoincrement())
-  productId   Int      @map("product_id")
-  warehouseId Int      @map("warehouse_id")
-  unitId      Int      @map("unit_id")
-  ioType      String   @map("io_type") @db.VarChar(20)
-  billId      Int?     @map("bill_id")
-  billNo      String?  @map("bill_no") @db.VarChar(50)
-  quantity    Decimal  @db.Decimal(14, 4)
-  unitPrice   Decimal? @map("unit_price") @db.Decimal(14, 4)
-  totalAmount Decimal? @map("total_amount") @db.Decimal(14, 4)
-  batchNo     String?  @map("batch_no") @db.VarChar(50)
-  beforeQty   Decimal  @map("before_qty") @db.Decimal(14, 4)
-  afterQty    Decimal  @map("after_qty") @db.Decimal(14, 4)
-  operatorId  Int?     @map("operator_id")
+  id          Int       @id @default(autoincrement())
+  productId   Int       @map("product_id")
+  warehouseId Int       @map("warehouse_id")
+  unitId      Int       @map("unit_id")
+  ioType      String    @map("io_type") @db.VarChar(20)
+  billId      Int?      @map("bill_id")
+  billNo      String?   @map("bill_no") @db.VarChar(50)
+  quantity    Decimal   @db.Decimal(14, 4)
+  unitPrice   Decimal?  @map("unit_price") @db.Decimal(14, 4)
+  totalAmount Decimal?  @map("total_amount") @db.Decimal(14, 4)
+  batchNo     String?   @map("batch_no") @db.VarChar(50)
+  beforeQty   Decimal   @map("before_qty") @db.Decimal(14, 4)
+  afterQty    Decimal   @map("after_qty") @db.Decimal(14, 4)
+  operatorId  Int?      @map("operator_id")
   notes       String?
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  product   Product   @relation(fields: [productId], references: [id])
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
-  unit      Unit      @relation(fields: [unitId], references: [id])
+  createdAt   DateTime  @default(now()) @map("created_at")
+  product     Product   @relation(fields: [productId], references: [id])
+  unit        Unit      @relation(fields: [unitId], references: [id])
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
 
   @@map("inventory_transaction")
 }
 
 model InventoryBatch {
-  id         Int       @id @default(autoincrement())
-  productId  Int       @map("product_id")
-  warehouseId Int      @map("warehouse_id")
-  batchNo    String    @map("batch_no") @db.VarChar(50)
-  mfgDate    DateTime? @map("mfg_date") @db.Date
-  expDate    DateTime? @map("exp_date") @db.Date
-  unitId     Int       @map("unit_id")
-  qty        Decimal   @db.Decimal(14, 4)
-  costPrice  Decimal?  @map("cost_price") @db.Decimal(14, 4)
-  status     Int       @default(1)
-  createdAt  DateTime  @default(now()) @map("created_at")
-  updatedAt  DateTime  @updatedAt @map("updated_at")
-
-  product   Product   @relation(fields: [productId], references: [id])
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
-  unit      Unit      @relation(fields: [unitId], references: [id])
+  id          Int       @id @default(autoincrement())
+  productId   Int       @map("product_id")
+  warehouseId Int       @map("warehouse_id")
+  batchNo     String    @map("batch_no") @db.VarChar(50)
+  mfgDate     DateTime? @map("mfg_date") @db.Date
+  expDate     DateTime? @map("exp_date") @db.Date
+  unitId      Int       @map("unit_id")
+  qty         Decimal   @db.Decimal(14, 4)
+  costPrice   Decimal?  @map("cost_price") @db.Decimal(14, 4)
+  status      Int       @default(1)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  product     Product   @relation(fields: [productId], references: [id])
+  unit        Unit      @relation(fields: [unitId], references: [id])
+  warehouse   Warehouse @relation(fields: [warehouseId], references: [id])
 
   @@map("inventory_batch")
 }
@@ -418,54 +462,100 @@ model InventoryAlert {
   handledBy     Int?      @map("handled_by")
   handledAt     DateTime? @map("handled_at")
   createdAt     DateTime  @default(now()) @map("created_at")
-
-  product   Product   @relation(fields: [productId], references: [id])
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  product       Product   @relation(fields: [productId], references: [id])
+  warehouse     Warehouse @relation(fields: [warehouseId], references: [id])
 
   @@map("inventory_alert")
 }
 
-// =============================================
-// 单据系统
-// =============================================
+// 批次主数据 - 用于管理商品的批次信息
+model Batch {
+  id             Int         @id @default(autoincrement())
+  batchNo        String      @map("batch_no") @db.VarChar(50) // 批次号
+  productId      Int         @map("product_id")
+  warehouseId    Int         @map("warehouse_id")
+  productionDate DateTime?   @map("production_date") @db.Date // 生产日期
+  expiryDate     DateTime?   @map("expiry_date") @db.Date // 过期日期
+  quantity       Decimal     @db.Decimal(12, 2) // 批次库存数量
+  status         BatchStatus @default(ACTIVE)
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
+  product        Product     @relation(fields: [productId], references: [id])
+  warehouse      Warehouse   @relation(fields: [warehouseId], references: [id])
+
+  @@unique([batchNo, productId, warehouseId])
+  @@index([productId])
+  @@index([warehouseId])
+  @@index([expiryDate])
+  @@map("batch")
+}
+
+// 序列号主数据 - 用于追踪商品的序列号
+model SerialNumber {
+  id           Int          @id @default(autoincrement())
+  serialNo     String       @map("serial_no") @db.VarChar(100) // 序列号
+  productId    Int          @map("product_id")
+  warehouseId  Int?         @map("warehouse_id")
+  status       SerialStatus @default(IN_STOCK)
+  billId       Int?         @map("bill_id") // 入库单据ID
+  outBillId    Int?         @map("out_bill_id") // 出库单据ID
+  customerId   Int?         @map("customer_id") // 客户ID（出库时）
+  notes        String?
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  product      Product      @relation(fields: [productId], references: [id])
+  warehouse    Warehouse?   @relation(fields: [warehouseId], references: [id])
+  bill         Bill?        @relation("SerialInBill", fields: [billId], references: [id])
+  outBill      Bill?        @relation("SerialOutBill", fields: [outBillId], references: [id])
+  customer     Customer?    @relation(fields: [customerId], references: [id])
+
+  @@unique([serialNo, productId])
+  @@index([productId])
+  @@index([serialNo])
+  @@index([status])
+  @@map("serial_number")
+}
 
 model Bill {
-  id              Int       @id @default(autoincrement())
-  billNo          String    @unique @map("bill_no") @db.VarChar(50)
-  billType        String    @map("bill_type") @db.VarChar(30)
-  billDate        DateTime  @map("bill_date") @db.Date
-  customerId      Int?      @map("customer_id")
-  supplierId      Int?      @map("supplier_id")
-  warehouseId     Int?      @map("warehouse_id")
-  totalAmount     Decimal   @default(0) @map("total_amount") @db.Decimal(14, 4)
-  discountAmount  Decimal   @default(0) @map("discount_amount") @db.Decimal(14, 4)
-  taxAmount       Decimal   @default(0) @map("tax_amount") @db.Decimal(14, 4)
-  finalAmount     Decimal   @default(0) @map("final_amount") @db.Decimal(14, 4)
-  paidAmount      Decimal   @default(0) @map("paid_amount") @db.Decimal(14, 4)
-  deliveryDate    DateTime? @map("delivery_date") @db.Date
-  deliveryMethod  String?   @map("delivery_method") @db.VarChar(50)
-  handler         String?   @db.VarChar(50)
-  department      String?   @db.VarChar(100)
-  status          String    @default("DRAFT") @db.VarChar(20)
-  submitUserId    Int?      @map("submit_user_id")
-  submitAt        DateTime? @map("submit_at")
-  approveUserId   Int?      @map("approve_user_id")
-  approveAt       DateTime? @map("approve_at")
-  cancelReason    String?   @map("cancel_reason")
-  aiGenerated     Boolean   @default(false) @map("ai_generated")
-  aiContext       Json?     @map("ai_context")
-  notes           String?
-  attachments     Json      @default("[]")
-  createdBy       Int?      @map("created_by")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
-
-  customer  Customer?  @relation(fields: [customerId], references: [id])
-  supplier  Supplier?  @relation(fields: [supplierId], references: [id])
-  warehouse Warehouse? @relation(fields: [warehouseId], references: [id])
-  items     BillItem[]
-  logs      BillLog[]
-  paymentItems PaymentItem[]
+  id             Int           @id @default(autoincrement())
+  billNo         String        @unique @map("bill_no") @db.VarChar(50)
+  billType       String        @map("bill_type") @db.VarChar(30)
+  billDate       DateTime      @map("bill_date") @db.Date
+  customerId     Int?          @map("customer_id")
+  supplierId     Int?          @map("supplier_id")
+  warehouseId    Int?          @map("warehouse_id")
+  totalAmount    Decimal       @default(0) @map("total_amount") @db.Decimal(14, 4)
+  discountAmount Decimal       @default(0) @map("discount_amount") @db.Decimal(14, 4)
+  taxAmount      Decimal       @default(0) @map("tax_amount") @db.Decimal(14, 4)
+  finalAmount    Decimal       @default(0) @map("final_amount") @db.Decimal(14, 4)
+  paidAmount     Decimal       @default(0) @map("paid_amount") @db.Decimal(14, 4)
+  deliveryDate   DateTime?     @map("delivery_date") @db.Date
+  deliveryMethod String?       @map("delivery_method") @db.VarChar(50)
+  handler        String?       @db.VarChar(50)
+  department     String?       @db.VarChar(100)
+  status         String        @default("DRAFT") @db.VarChar(20)
+  submitUserId   Int?          @map("submit_user_id")
+  submitAt       DateTime?     @map("submit_at")
+  approveUserId  Int?          @map("approve_user_id")
+  approveAt      DateTime?     @map("approve_at")
+  cancelReason   String?       @map("cancel_reason")
+  aiGenerated    Boolean       @default(false) @map("ai_generated")
+  aiContext      Json?         @map("ai_context")
+  notes          String?
+  attachments    Json          @default("[]")
+  createdBy      Int?          @map("created_by")
+  createdAt      DateTime      @default(now()) @map("created_at")
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+  customer       Customer?     @relation(fields: [customerId], references: [id])
+  supplier       Supplier?     @relation(fields: [supplierId], references: [id])
+  warehouse      Warehouse?    @relation(fields: [warehouseId], references: [id])
+  items             BillItem[]
+  logs              BillLog[]
+  paymentItems      PaymentItem[]
+  sourceReferences  BillReference[] @relation("BillSourceReferences")
+  targetReferences  BillReference[] @relation("BillTargetReferences")
+  serialInNumbers   SerialNumber[]  @relation("SerialInBill") // 入库序列号
+  serialOutNumbers  SerialNumber[]  @relation("SerialOutBill") // 出库序列号
 
   @@index([billType])
   @@index([billDate])
@@ -476,31 +566,30 @@ model Bill {
 }
 
 model BillItem {
-  id              Int      @id @default(autoincrement())
-  billId          Int      @map("bill_id")
-  lineNo          Int      @map("line_no")
-  productId       Int      @map("product_id")
-  qty             Decimal  @db.Decimal(14, 4)
-  unitId          Int      @map("unit_id")
-  baseQty         Decimal? @map("base_qty") @db.Decimal(14, 4)
-  lossRate        Decimal  @default(0) @map("loss_rate") @db.Decimal(5, 4)
-  actualQty       Decimal? @map("actual_qty") @db.Decimal(14, 4)
-  price           Decimal  @db.Decimal(14, 4)
-  costPrice       Decimal? @map("cost_price") @db.Decimal(14, 4)
-  referencePrice  Decimal? @map("reference_price") @db.Decimal(14, 4)
-  aiSuggestPrice  Decimal? @map("ai_suggest_price") @db.Decimal(14, 4)
-  amount          Decimal  @db.Decimal(14, 4)
-  taxRate         Decimal? @map("tax_rate") @db.Decimal(5, 2)
-  taxAmount       Decimal? @map("tax_amount") @db.Decimal(14, 4)
-  warehouseId     Int?     @map("warehouse_id")
-  batchNo         String?  @map("batch_no") @db.VarChar(50)
-  notes           String?
-  sortOrder       Int      @default(0) @map("sort_order")
-  createdAt       DateTime @default(now()) @map("created_at")
-
-  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
-  product   Product  @relation(fields: [productId], references: [id])
-  unit      Unit     @relation(fields: [unitId], references: [id])
+  id             Int      @id @default(autoincrement())
+  billId         Int      @map("bill_id")
+  lineNo         Int      @map("line_no")
+  productId      Int      @map("product_id")
+  qty            Decimal  @db.Decimal(14, 4)
+  unitId         Int      @map("unit_id")
+  baseQty        Decimal? @map("base_qty") @db.Decimal(14, 4)
+  lossRate       Decimal  @default(0) @map("loss_rate") @db.Decimal(5, 4)
+  actualQty      Decimal? @map("actual_qty") @db.Decimal(14, 4)
+  price          Decimal  @db.Decimal(14, 4)
+  costPrice      Decimal? @map("cost_price") @db.Decimal(14, 4)
+  referencePrice Decimal? @map("reference_price") @db.Decimal(14, 4)
+  aiSuggestPrice Decimal? @map("ai_suggest_price") @db.Decimal(14, 4)
+  amount         Decimal  @db.Decimal(14, 4)
+  taxRate        Decimal? @map("tax_rate") @db.Decimal(5, 2)
+  taxAmount      Decimal? @map("tax_amount") @db.Decimal(14, 4)
+  warehouseId    Int?     @map("warehouse_id")
+  batchNo        String?  @map("batch_no") @db.VarChar(50)
+  notes          String?
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  bill           Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  product        Product  @relation(fields: [productId], references: [id])
+  unit           Unit     @relation(fields: [unitId], references: [id])
 
   @@map("bill_item")
 }
@@ -512,52 +601,58 @@ model BillLog {
   userId    Int?     @map("user_id")
   detail    Json?
   createdAt DateTime @default(now()) @map("created_at")
-
-  bill Bill @relation(fields: [billId], references: [id], onDelete: Cascade)
+  bill      Bill     @relation(fields: [billId], references: [id], onDelete: Cascade)
 
   @@map("bill_log")
 }
 
-// =============================================
-// 收付款与财务
-// =============================================
+model BillReference {
+  id             Int      @id @default(autoincrement())
+  sourceBillId   Int      @map("source_bill_id")
+  targetBillId   Int      @map("target_bill_id")
+  referenceType  String   @map("reference_type") @db.VarChar(20)
+  createdAt      DateTime @default(now()) @map("created_at")
+  sourceBill     Bill     @relation("BillSourceReferences", fields: [sourceBillId], references: [id], onDelete: Cascade)
+  targetBill     Bill     @relation("BillTargetReferences", fields: [targetBillId], references: [id], onDelete: Cascade)
+
+  @@unique([sourceBillId, targetBillId])
+  @@map("bill_reference")
+}
 
 model Payment {
-  id           Int       @id @default(autoincrement())
-  paymentNo    String    @unique @map("payment_no") @db.VarChar(50)
-  paymentType  String    @map("payment_type") @db.VarChar(20)
-  paymentMode  String?   @map("payment_mode") @db.VarChar(30)
-  customerId   Int?      @map("customer_id")
-  supplierId   Int?      @map("supplier_id")
-  totalAmount  Decimal   @map("total_amount") @db.Decimal(14, 4)
-  billDate     DateTime  @map("bill_date") @db.Date
-  status       String    @default("DRAFT") @db.VarChar(20)
-  notes        String?
-  createdBy    Int?      @map("created_by")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-
-  customer Customer?     @relation(fields: [customerId], references: [id])
-  supplier Supplier?     @relation(fields: [supplierId], references: [id])
-  items    PaymentItem[]
+  id          Int           @id @default(autoincrement())
+  paymentNo   String        @unique @map("payment_no") @db.VarChar(50)
+  paymentType String        @map("payment_type") @db.VarChar(20)
+  paymentMode String?       @map("payment_mode") @db.VarChar(30)
+  customerId  Int?          @map("customer_id")
+  supplierId  Int?          @map("supplier_id")
+  totalAmount Decimal       @map("total_amount") @db.Decimal(14, 4)
+  billDate    DateTime      @map("bill_date") @db.Date
+  status      String        @default("DRAFT") @db.VarChar(20)
+  notes       String?
+  createdBy   Int?          @map("created_by")
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  customer    Customer?     @relation(fields: [customerId], references: [id])
+  supplier    Supplier?     @relation(fields: [supplierId], references: [id])
+  items       PaymentItem[]
 
   @@map("payment")
 }
 
 model PaymentItem {
-  id             Int      @id @default(autoincrement())
-  paymentId      Int      @map("payment_id")
-  billId         Int?     @map("bill_id")
-  billNo         String?  @map("bill_no") @db.VarChar(50)
-  billAmount     Decimal? @map("bill_amount") @db.Decimal(14, 4)
-  paidAmount     Decimal? @map("paid_amount") @db.Decimal(14, 4)
-  thisAmount     Decimal  @map("this_amount") @db.Decimal(14, 4)
-  surplus        Decimal? @db.Decimal(14, 4)
-  notes          String?
-  createdAt      DateTime @default(now()) @map("created_at")
-
-  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  bill    Bill?   @relation(fields: [billId], references: [id])
+  id         Int      @id @default(autoincrement())
+  paymentId  Int      @map("payment_id")
+  billId     Int?     @map("bill_id")
+  billNo     String?  @map("bill_no") @db.VarChar(50)
+  billAmount Decimal? @map("bill_amount") @db.Decimal(14, 4)
+  paidAmount Decimal? @map("paid_amount") @db.Decimal(14, 4)
+  thisAmount Decimal  @map("this_amount") @db.Decimal(14, 4)
+  surplus    Decimal? @db.Decimal(14, 4)
+  notes      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  bill       Bill?    @relation(fields: [billId], references: [id])
+  payment    Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@map("payment_item")
 }
@@ -575,94 +670,78 @@ model FinanceAccount {
 }
 
 model FinanceSubject {
-  id        Int      @id @default(autoincrement())
-  code      String   @unique @db.VarChar(20)
-  name      String   @db.VarChar(100)
-  type      String   @db.VarChar(20)
-  parentId  Int?     @map("parent_id")
-  sortOrder Int      @default(0) @map("sort_order")
-  status    Boolean  @default(true)
-  createdAt DateTime @default(now()) @map("created_at")
-
-  parent   FinanceSubject?  @relation("SubjectTree", fields: [parentId], references: [id])
-  children FinanceSubject[] @relation("SubjectTree")
+  id        Int              @id @default(autoincrement())
+  code      String           @unique @db.VarChar(20)
+  name      String           @db.VarChar(100)
+  type      String           @db.VarChar(20)
+  parentId  Int?             @map("parent_id")
+  sortOrder Int              @default(0) @map("sort_order")
+  status    Boolean          @default(true)
+  createdAt DateTime         @default(now()) @map("created_at")
+  parent    FinanceSubject?  @relation("SubjectTree", fields: [parentId], references: [id])
+  children  FinanceSubject[] @relation("SubjectTree")
 
   @@map("finance_subject")
 }
 
-// =============================================
-// 成本核算
-// =============================================
-
 model CostRecord {
-  id          Int      @id @default(autoincrement())
-  productId   Int      @map("product_id")
-  warehouseId Int      @map("warehouse_id")
-  beforeCost  Decimal  @map("before_cost") @db.Decimal(14, 4)
-  afterCost   Decimal  @map("after_cost") @db.Decimal(14, 4)
-  changeQty   Decimal  @map("change_qty") @db.Decimal(14, 4)
-  changeAmount Decimal @map("change_amount") @db.Decimal(14, 4)
-  sourceType  String   @map("source_type") @db.VarChar(30)
-  sourceId    Int?     @map("source_id")
-  sourceNo    String?  @map("source_no") @db.VarChar(50)
-  createdAt   DateTime @default(now()) @map("created_at")
-
-  product   Product   @relation(fields: [productId], references: [id])
-  warehouse Warehouse @relation(fields: [warehouseId], references: [id])
+  id           Int       @id @default(autoincrement())
+  productId    Int       @map("product_id")
+  warehouseId  Int       @map("warehouse_id")
+  beforeCost   Decimal   @map("before_cost") @db.Decimal(14, 4)
+  afterCost    Decimal   @map("after_cost") @db.Decimal(14, 4)
+  changeQty    Decimal   @map("change_qty") @db.Decimal(14, 4)
+  changeAmount Decimal   @map("change_amount") @db.Decimal(14, 4)
+  sourceType   String    @map("source_type") @db.VarChar(30)
+  sourceId     Int?      @map("source_id")
+  sourceNo     String?   @map("source_no") @db.VarChar(50)
+  createdAt    DateTime  @default(now()) @map("created_at")
+  product      Product   @relation(fields: [productId], references: [id])
+  warehouse    Warehouse @relation(fields: [warehouseId], references: [id])
 
   @@index([productId, warehouseId])
   @@map("cost_record")
 }
 
-// =============================================
-// 对账管理
-// =============================================
-
 model Reconciliation {
-  id           Int       @id @default(autoincrement())
-  reconNo      String    @unique @map("recon_no") @db.VarChar(50)
-  reconType    String    @map("recon_type") @db.VarChar(20)
-  partnerId    Int       @map("partner_id")
-  periodStart  DateTime  @map("period_start") @db.Date
-  periodEnd    DateTime  @map("period_end") @db.Date
-  beginBalance Decimal   @default(0) @map("begin_balance") @db.Decimal(14, 4)
-  debitAmount  Decimal   @default(0) @map("debit_amount") @db.Decimal(14, 4)
-  creditAmount Decimal   @default(0) @map("credit_amount") @db.Decimal(14, 4)
-  endBalance   Decimal   @default(0) @map("end_balance") @db.Decimal(14, 4)
-  status       String    @default("DRAFT") @db.VarChar(20)
-  confirmedBy  Int?      @map("confirmed_by")
-  confirmedAt  DateTime? @map("confirmed_at")
+  id           Int                  @id @default(autoincrement())
+  reconNo      String               @unique @map("recon_no") @db.VarChar(50)
+  reconType    String               @map("recon_type") @db.VarChar(20)
+  partnerId    Int                  @map("partner_id")
+  periodStart  DateTime             @map("period_start") @db.Date
+  periodEnd    DateTime             @map("period_end") @db.Date
+  beginBalance Decimal              @default(0) @map("begin_balance") @db.Decimal(14, 4)
+  debitAmount  Decimal              @default(0) @map("debit_amount") @db.Decimal(14, 4)
+  creditAmount Decimal              @default(0) @map("credit_amount") @db.Decimal(14, 4)
+  endBalance   Decimal              @default(0) @map("end_balance") @db.Decimal(14, 4)
+  status       String               @default("DRAFT") @db.VarChar(20)
+  confirmedBy  Int?                 @map("confirmed_by")
+  confirmedAt  DateTime?            @map("confirmed_at")
   notes        String?
-  createdBy    Int?      @map("created_by")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
-
-  items ReconciliationItem[]
+  createdBy    Int?                 @map("created_by")
+  createdAt    DateTime             @default(now()) @map("created_at")
+  updatedAt    DateTime             @updatedAt @map("updated_at")
+  items        ReconciliationItem[]
 
   @@map("reconciliation")
 }
 
 model ReconciliationItem {
-  id                Int      @id @default(autoincrement())
-  reconciliationId  Int      @map("reconciliation_id")
-  sourceType        String   @map("source_type") @db.VarChar(30)
-  sourceId          Int      @map("source_id")
-  sourceNo          String?  @map("source_no") @db.VarChar(50)
-  billDate          DateTime @map("bill_date") @db.Date
-  amount            Decimal  @db.Decimal(14, 4)
-  settledAmount     Decimal  @default(0) @map("settled_amount") @db.Decimal(14, 4)
-  unsettledAmount   Decimal  @default(0) @map("unsettled_amount") @db.Decimal(14, 4)
-  notes             String?
-  createdAt         DateTime @default(now()) @map("created_at")
-
-  reconciliation Reconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
+  id               Int            @id @default(autoincrement())
+  reconciliationId Int            @map("reconciliation_id")
+  sourceType       String         @map("source_type") @db.VarChar(30)
+  sourceId         Int            @map("source_id")
+  sourceNo         String?        @map("source_no") @db.VarChar(50)
+  billDate         DateTime       @map("bill_date") @db.Date
+  amount           Decimal        @db.Decimal(14, 4)
+  settledAmount    Decimal        @default(0) @map("settled_amount") @db.Decimal(14, 4)
+  unsettledAmount  Decimal        @default(0) @map("unsettled_amount") @db.Decimal(14, 4)
+  notes            String?
+  createdAt        DateTime       @default(now()) @map("created_at")
+  reconciliation   Reconciliation @relation(fields: [reconciliationId], references: [id], onDelete: Cascade)
 
   @@map("reconciliation_item")
 }
-
-// =============================================
-// 报表快照
-// =============================================
 
 model ReportSnapshot {
   id          Int      @id @default(autoincrement())
@@ -677,17 +756,13 @@ model ReportSnapshot {
   @@map("report_snapshot")
 }
 
-// =============================================
-// 打印模板
-// =============================================
-
 model PrintTemplate {
   id           Int      @id @default(autoincrement())
   name         String   @db.VarChar(100)
-  templateType String   @map("template_type") @db.VarChar(30)
+  billType     String   @map("bill_type") @db.VarChar(30)
   paperSize    String   @default("A4") @map("paper_size") @db.VarChar(20)
   orientation  String   @default("portrait") @db.VarChar(10)
-  templateData Json     @map("template_data")
+  content      Json
   isDefault    Boolean  @default(false) @map("is_default")
   status       Boolean  @default(true)
   createdBy    Int?     @map("created_by")
@@ -697,45 +772,35 @@ model PrintTemplate {
   @@map("print_template")
 }
 
-// =============================================
-// 消息通知
-// =============================================
-
 model Notification {
-  id        Int       @id @default(autoincrement())
-  userId    Int       @map("user_id")
-  type      String    @db.VarChar(30)
-  title     String    @db.VarChar(200)
+  id        Int               @id @default(autoincrement())
+  userId    Int               @map("user_id")
+  type      String            @db.VarChar(30)
+  title     String            @db.VarChar(200)
   content   String?
-  link      String?   @db.VarChar(300)
-  isRead    Boolean   @default(false) @map("is_read")
-  readAt    DateTime? @map("read_at")
-  extra     Json      @default("{}")
-  createdAt DateTime  @default(now()) @map("created_at")
-
-  logs NotificationLog[]
+  link      String?           @db.VarChar(300)
+  isRead    Boolean           @default(false) @map("is_read")
+  readAt    DateTime?         @map("read_at")
+  extra     Json              @default("{}")
+  createdAt DateTime          @default(now()) @map("created_at")
+  logs      NotificationLog[]
 
   @@index([userId, isRead])
   @@map("notification")
 }
 
 model NotificationLog {
-  id             Int       @id @default(autoincrement())
-  notificationId Int       @map("notification_id")
-  channel        String    @db.VarChar(20)
-  status         String    @default("PENDING") @db.VarChar(20)
-  sentAt         DateTime? @map("sent_at")
+  id             Int          @id @default(autoincrement())
+  notificationId Int          @map("notification_id")
+  channel        String       @db.VarChar(20)
+  status         String       @default("PENDING") @db.VarChar(20)
+  sentAt         DateTime?    @map("sent_at")
   error          String?
-  createdAt      DateTime  @default(now()) @map("created_at")
-
-  notification Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  createdAt      DateTime     @default(now()) @map("created_at")
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
 
   @@map("notification_log")
 }
-
-// =============================================
-// 操作审计
-// =============================================
 
 model AuditLog {
   id         Int      @id @default(autoincrement())
@@ -749,18 +814,13 @@ model AuditLog {
   ip         String?  @db.VarChar(50)
   userAgent  String?  @map("user_agent") @db.VarChar(500)
   createdAt  DateTime @default(now()) @map("created_at")
-
-  user User? @relation(fields: [userId], references: [id])
+  user       User?    @relation(fields: [userId], references: [id])
 
   @@index([module, action])
   @@index([userId])
   @@index([createdAt])
   @@map("audit_log")
 }
-
-// =============================================
-// 系统配置
-// =============================================
 
 model SysConfig {
   id          Int      @id @default(autoincrement())
@@ -774,15 +834,15 @@ model SysConfig {
 }
 
 model BillNoRule {
-  id            Int      @id @default(autoincrement())
-  billType      String   @unique @map("bill_type") @db.VarChar(30)
-  prefix        String?  @db.VarChar(10)
-  dateFormat    String   @default("YYMMDD") @map("date_format") @db.VarChar(20)
-  seqLength     Int      @default(3) @map("seq_length")
-  resetRule     String   @default("DAILY") @map("reset_rule") @db.VarChar(20)
-  currentSeq    Int      @default(0) @map("current_seq")
+  id            Int       @id @default(autoincrement())
+  billType      String    @unique @map("bill_type") @db.VarChar(30)
+  prefix        String?   @db.VarChar(10)
+  dateFormat    String    @default("YYMMDD") @map("date_format") @db.VarChar(20)
+  seqLength     Int       @default(3) @map("seq_length")
+  resetRule     String    @default("DAILY") @map("reset_rule") @db.VarChar(20)
+  currentSeq    Int       @default(0) @map("current_seq")
   lastGenerated DateTime? @map("last_generated") @db.Date
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
 
   @@map("bill_no_rule")
 }
@@ -803,10 +863,6 @@ model Company {
 
   @@map("company")
 }
-
-// =============================================
-// AI 相关
-// =============================================
 
 model AiChat {
   id         Int      @id @default(autoincrement())
@@ -838,8 +894,7 @@ model AiPriceSuggestion {
   reason         String?
   confidence     Decimal? @db.Decimal(3, 2)
   createdAt      DateTime @default(now()) @map("created_at")
-
-  product Product @relation(fields: [productId], references: [id])
+  product        Product  @relation(fields: [productId], references: [id])
 
   @@map("ai_price_suggestion")
 }
